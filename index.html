@@ -1,0 +1,2633 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartMes</title>
+  <style>
+    :root {
+      --bg-app: #0c131d;
+      --bg-surface: #141e2b;
+      --bg-card: #192536;
+      --bg-card-2: #1f2e42;
+      --bg-hover: #23344b;
+      --bg-in: #182533;
+      --bg-out: #2b5278;
+      --accent: #3390ec;
+      --accent-hover: #297fd6;
+      --gold: #f5b82e;
+      --usdt: #26a17b;
+      --text: #f5f9fc;
+      --muted: #8a9db3;
+      --border: #26364a;
+      --online: #31b545;
+      --danger: #e53935;
+      --tg-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
+      --tg-ease: cubic-bezier(0.2, 0.85, 0.25, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      background: var(--bg-app);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .hidden { display: none !important; }
+        @keyframes tgPopIn {
+      0% { opacity: 0; transform: translateY(6px) scale(0.985); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes tgModalIn {
+      0% { opacity: 0; transform: translateY(12px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .anim-enter { animation: tgPopIn 0.2s var(--tg-ease) both; }
+
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: radial-gradient(circle at top, #1b2c3d, var(--bg-app));
+    }
+
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+      animation: tgModalIn 0.24s var(--tg-ease) both;
+    }
+
+    .auth-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--bg-surface);
+      padding: 4px;
+      border-radius: 12px;
+      margin: 14px 0 18px;
+    }
+
+    .auth-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px;
+      border-radius: 9px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .auth-tab.active { background: var(--accent); color: #fff; }
+        .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+    .field label { font-size: 12px; color: var(--muted); font-weight: 600; }
+
+    .field input, .field textarea, .field select,
+    .card input, .card textarea, .card select,
+    .admin-panel-wrap input, .admin-panel-wrap textarea, .admin-panel-wrap select {
+      width: 100%;
+      background: #101924;
+      border: 1px solid #2a3c52;
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 13px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .field input:focus, .field textarea:focus, .field select:focus,
+    .card input:focus, .card textarea:focus, .card select:focus,
+    .admin-panel-wrap input:focus, .admin-panel-wrap textarea:focus, .admin-panel-wrap select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(51, 144, 236, 0.2);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      transition: transform 0.12s ease, opacity 0.15s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:hover { filter: brightness(1.06); }
+    .btn-dark { background: #121c28; color: var(--text); border: 1px solid #2b3e54; }
+    .btn-gold { background: linear-gradient(135deg, #ffd15c, #f0a818); color: #141414; }
+    .btn-usdt { background: linear-gradient(135deg, #1db98a, #26a17b); color: #fff; }
+    .btn-prem { background: linear-gradient(135deg, #3b82f6, #7c3aed); color: #fff; }
+    .btn-danger { background: rgba(229, 57, 53, 0.16); color: #ff9490; border: 1px solid rgba(229, 57, 53, 0.45); }
+    .btn-sm { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+
+    .app-shell {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100vw;
+      background: var(--bg-app);
+    }
+
+    .screen-host {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow-y: auto;
+      position: relative;
+      transform: translateZ(0);
+    }
+        .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 56px;
+      padding: 0 14px;
+      background: rgba(20, 30, 43, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: none;
+      background: var(--bg-card);
+      color: var(--text);
+      font-size: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .icon-btn.muted-on { background: rgba(255, 171, 64, 0.18); color: #ffd180; border: 1px solid rgba(255, 171, 64, 0.4); }
+
+    .chat-row {
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+    }
+    .chat-row:hover { background: var(--bg-hover); }
+    .chat-row.pinned-sys { background: linear-gradient(90deg, rgba(51, 144, 236, 0.12), transparent); border-left: 3px solid var(--accent); }
+
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #3390ec, #6875f5);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #fff;
+      position: relative;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .online-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--online);
+      border: 2px solid var(--bg-app);
+      position: absolute;
+      right: 1px;
+      bottom: 1px;
+    }
+
+    .prem-star { display: inline-flex; align-items: center; margin-left: 4px; font-size: 15px; line-height: 1; }
+    .acc-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 5px;
+      margin-left: 6px;
+      font-size: 10px;
+      font-weight: 800;
+      border-radius: 4px;
+      border: 1.5px solid currentColor;
+      text-transform: uppercase;
+    }
+    .acc-badge.official { color: #4da6ff; }
+    .acc-badge.scam { color: #ff5252; }
+    .acc-badge.fake { color: #ffab40; }
+        .badge-alert {
+      width: 100%;
+      max-width: 540px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      border: 1px solid rgba(255, 82, 82, 0.45);
+      background: rgba(255, 82, 82, 0.12);
+      color: #ff9e9e;
+    }
+    .badge-alert.fake { border-color: rgba(255, 171, 64, 0.45); background: rgba(255, 171, 64, 0.12); color: #ffd180; }
+
+    .deleted-banner {
+      margin: 10px 14px 0;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(229, 57, 53, 0.14);
+      border: 1px solid rgba(229, 57, 53, 0.4);
+      color: #ff9e9e;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pinned-bar {
+      margin: 8px 14px 0;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: var(--bg-card);
+      border-left: 3px solid var(--accent);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .profile-wrap { min-height: 100%; padding: 18px 16px 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .profile-hero { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+    .profile-actions { width: 100%; max-width: 540px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .profile-tile {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .info-box { width: 100%; max-width: 540px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+    .nft-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+    .nft-tile {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      padding: 8px 6px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+    .nft-tile:active { transform: scale(0.96); }
+    .nft-serial-tag {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 6px;
+      background: rgba(14, 22, 33, 0.72);
+      color: #f5f9fc;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    .nft-tile-icon { font-size: 28px; line-height: 1; }
+    .nft-tile-title { font-size: 11px; font-weight: 700; text-align: center; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .nft-tile-sub { font-size: 10px; opacity: 0.85; text-align: center; }
+        .seg-switch { width: 100%; max-width: 540px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px; border-radius: 14px; background: var(--bg-surface); border: 1px solid var(--border); }
+    .seg-btn { border: none; background: transparent; color: var(--text); padding: 9px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .seg-btn.active { background: var(--bg-card); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+    .settings-wrap { padding: 14px 14px 30px; max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .menu-group { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .menu-row { width: 100%; border: none; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); padding: 13px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; text-align: left; font-size: 15px; }
+    .menu-row:last-child { border-bottom: none; }
+    .menu-row:hover { background: var(--bg-hover); }
+    .menu-icon { width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 16px; color: #fff; flex-shrink: 0; }
+    .chat-screen { height: 100%; display: flex; flex-direction: column; }
+    .msgs-scroll { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; transform: translateZ(0); }
+    .msg-wrap { display: flex; flex-direction: column; max-width: 82%; gap: 4px; border-radius: 16px; padding: 2px; }
+    .msg-wrap.new-msg { animation: tgPopIn 0.18s var(--tg-ease) both; }
+    .msg-wrap.mine { align-self: flex-end; align-items: flex-end; }
+    .msg-wrap.theirs { align-self: flex-start; align-items: flex-start; }
+    .msg-wrap.highlight { box-shadow: 0 0 0 2px var(--gold); background: rgba(245, 184, 46, 0.14); }
+    .bubble { width: 100%; padding: 9px 13px; border-radius: 15px; font-size: 14px; line-height: 1.4; word-break: break-word; }
+    .bubble.in { background: var(--bg-in); }
+    .bubble.out { background: var(--bg-out); }
+    .quote-box { padding: 6px 9px; margin-bottom: 6px; border-radius: 9px; background: rgba(0, 0, 0, 0.24); border-left: 3px solid var(--accent); font-size: 12px; cursor: pointer; }
+    .quote-author { font-weight: 700; color: #8ec5fc; margin-bottom: 2px; }
+    .quote-snippet { opacity: 0.9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+    .fwd-tag { font-size: 11px; font-weight: 600; color: #a9d2ff; margin-bottom: 4px; }
+    .msg-actions-row { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 4px; }
+    .msg-mini-btn { border: 1px solid var(--border); background: var(--bg-surface); color: var(--muted); border-radius: 8px; padding: 2px 7px; font-size: 11px; cursor: pointer; }
+    .msg-mini-btn.pinned-on { color: var(--accent); border-color: rgba(51, 144, 236, 0.45); }
+    .reactions-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 4px; }
+    .react-pill { border: 1px solid var(--border); background: var(--bg-surface); color: var(--text); border-radius: 12px; padding: 2px 7px; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
+    .react-pill.active { background: rgba(51, 144, 236, 0.24); border-color: var(--accent); }
+    .quick-react-mini { border: none; background: transparent; color: var(--muted); font-size: 13px; padding: 2px 4px; border-radius: 7px; cursor: pointer; }
+        .banner-strip { padding: 8px 12px; background: var(--bg-card); border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px; }
+    .emoji-strip { padding: 6px 12px; background: var(--bg-card); border-top: 1px solid var(--border); display: flex; gap: 6px; overflow-x: auto; }
+    .emoji-chip { border: none; background: var(--bg-surface); color: var(--text); border-radius: 9px; padding: 5px 8px; font-size: 16px; cursor: pointer; flex-shrink: 0; }
+    .composer-bar { padding: 8px 12px 10px; background: var(--bg-surface); border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: center; }
+    .bottom-dock { height: 60px; background: var(--bg-surface); border-top: 1px solid var(--border); display: flex; align-items: stretch; justify-content: space-around; flex-shrink: 0; z-index: 30; }
+    .dock-btn { flex: 1; border: none; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .dock-btn.active { color: var(--accent); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 15px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22); }
+    .card h3 { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+    .card-hint { font-size: 12px; color: var(--muted); line-height: 1.35; }
+    .star-tap { width: 168px; height: 168px; border-radius: 50%; border: 4px solid var(--gold); background: radial-gradient(circle, #ffe07d, #d99316); color: #141414; font-size: 22px; font-weight: 800; cursor: pointer; align-self: center; margin: 10px auto; }
+    .modal-bg { position: fixed; inset: 0; z-index: 120; background: rgba(0, 0, 0, 0.72); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .modal-box { width: 100%; max-width: 430px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 12px; max-height: 88dvh; overflow-y: auto; animation: tgModalIn 0.2s var(--tg-ease) both; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 13px; }
+    .toggle-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+
+    .usdt-card-scene { perspective: 1000px; width: 100%; max-width: 380px; height: 215px; margin: 6px auto 12px; cursor: pointer; }
+    .usdt-card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.65s var(--tg-spring); transform-style: preserve-3d; }
+    .usdt-card-scene.flipped .usdt-card-inner { transform: rotateY(180deg); }
+    .usdt-card-face {
+      position: absolute; inset: 0; backface-visibility: hidden; border-radius: 20px; padding: 20px 22px;
+      display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+      border: 1px solid rgba(114, 245, 200, 0.35);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45), inset 0 0 24px rgba(38, 161, 123, 0.25);
+      background: radial-gradient(circle at 15% 15%, #1f8a68 0%, #0d3b2e 52%, #081c18 100%);
+      color: #f4fffb;
+    }
+    .usdt-card-face::before {
+      content: ""; position: absolute; top: -50%; left: -60%; width: 65%; height: 200%;
+      background: linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.16) 50%, transparent 80%);
+      transform: rotate(22deg); animation: usdtCardShine 4.5s infinite ease-in-out; pointer-events: none;
+    }
+    @keyframes usdtCardShine { 0%, 100% { left: -75%; } 55% { left: 135%; } }
+    .usdt-card-back { transform: rotateY(180deg); background: linear-gradient(135deg, #0b221c, #133b30); }
+    .usdt-chip { width: 40px; height: 28px; border-radius: 7px; background: linear-gradient(135deg, #f6e27a, #cb9b51); border: 1px solid rgba(255, 255, 255, 0.35); }
+    .chat-media-img { max-width: 100%; width: 240px; max-height: 260px; object-fit: cover; border-radius: 11px; display: block; margin-bottom: 5px; cursor: zoom-in; border: 1px solid rgba(255, 255, 255, 0.12); }
+    .attach-btn { width: 40px; height: 40px; border-radius: 11px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text); font-size: 18px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
+    .rarity-pill { display: inline-block; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: rgba(0, 0, 0, 0.38); border: 1px solid rgba(255, 255, 255, 0.18); margin-top: 3px; }
+
+    .filter-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .filter-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .sm-hero {
+      background: linear-gradient(135deg, #0b192c 0%, #162e4d 55%, #0e3832 100%);
+      border: 1px solid rgba(51, 144, 236, 0.35);
+      border-radius: 18px;
+      padding: 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .sm-tag {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(38, 161, 123, 0.2); border: 1px solid rgba(38, 161, 123, 0.5);
+      color: #6ef7cb; font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 99px;
+    }
+    .uname-badge-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: rgba(51, 144, 236, 0.16); border: 1px solid rgba(51, 144, 236, 0.4);
+      color: #8cc8ff; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .uname-badge-pill.current { background: var(--accent); color: #fff; }
+
+    .admin-stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .admin-stat-box {
+      background: linear-gradient(145deg, #1a2738, #131d2b);
+      border: 1px solid #2b3f57;
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .admin-stat-num { font-size: 18px; font-weight: 800; color: #fff; }
+    .admin-stat-lbl { font-size: 11px; color: var(--muted); }
+    .admin-section-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(51, 144, 236, 0.16);
+      color: #7cc0ff;
+      border: 1px solid rgba(51, 144, 236, 0.35);
+    }
+    .auction-card {
+      background: linear-gradient(145deg, #1b283b, #141f2e);
+      border: 1px solid rgba(245, 184, 46, 0.35);
+      border-radius: 16px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .auction-live-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 99px;
+      background: rgba(245, 184, 46, 0.16); color: var(--gold); border: 1px solid rgba(245, 184, 46, 0.4);
+    }
+  </style>
+</head>
+<body>
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <h2>SmartMes</h2>
+      <p style="color:var(--muted);font-size:13px;margin-top:4px;">Вход и регистрация аккаунта</p>
+      <div class="auth-tabs">
+        <button type="button" id="tabLogin" class="auth-tab active">Войти</button>
+        <button type="button" id="tabRegister" class="auth-tab">Регистрация</button>
+      </div>
+      <form id="authForm">
+        <div id="regNameGroup" class="field hidden">
+          <label for="regName">Имя</label>
+          <input id="regName" type="text" placeholder="Например, Monk" />
+        </div>
+        <div class="field">
+          <label for="authUser">Юзернейм</label>
+          <input id="authUser" type="text" placeholder="@username" required />
+        </div>
+        <div class="field">
+          <label for="authPass">Пароль</label>
+          <input id="authPass" type="password" placeholder="Минимум 4 символа" required />
+        </div>
+        <div id="authErr" style="color:var(--danger);font-size:13px;margin-bottom:10px;"></div>
+        <button type="submit" id="authGoBtn" class="btn" style="width:100%;">Войти</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="appShell" class="app-shell hidden">
+    <main id="screenHost" class="screen-host"></main>
+    <nav class="bottom-dock">
+      <button type="button" class="dock-btn active" data-tab="chats">💬<span>Чаты</span></button>
+      <button type="button" class="dock-btn" data-tab="contacts">👤<span>Контакты</span></button>
+      <button type="button" class="dock-btn" data-tab="settings">⚙️<span>Настройки</span></button>
+      <button type="button" class="dock-btn" data-tab="profile">🪪<span>Профиль</span></button>
+      <button type="button" id="adminDockBtn" class="dock-btn hidden" data-tab="admin">👑<span>Админ</span></button>
+    </nav>
+  </div>
+
+  <input id="avatarFilePicker" type="file" accept="image/*" class="hidden" />
+  <input id="postFilePicker" type="file" accept="image/*" class="hidden" />
+  <input id="chatMediaPicker" type="file" accept="image/*" class="hidden" />
+
+  <div id="modalBg" class="modal-bg hidden">
+    <div id="modalBox" class="modal-box"></div>
+  </div>
+    <script>
+    const SUPABASE_REST_URL = "https://ecarliuvdhxxhptdrpkd.supabase.co/rest/v1/";
+    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_k5bjvJRLXxKLxLAE6Qsypg_KEpqqZDe";
+    const STORE_KEY = "smartmes_local_v11";
+    const ACTIVE_USER_KEY = "smartmes_active_user_v11";
+    const ADMIN_HANDLE = "monk";
+    const SYS_BOT_HANDLE = "smartmes";
+    const ADMIN_HANDLES = new Set([ADMIN_HANDLE, SYS_BOT_HANDLE]);
+    const RATE_STARS_PER_USDT = 500;
+    const GIFT_SERIAL_MIN = 1;
+    const GIFT_SERIAL_MAX = 100000;
+    const DEFAULT_QUICK_REACTIONS = ["👍", "❤️", "😂", "🔥", "😮", "👏"];
+
+    const STAR_COLORS = [
+      { id: "blue", name: "Синяя", hex: "#3390ec" },
+      { id: "gold", name: "Золотая", hex: "#f5b82e" },
+      { id: "red", name: "Красная", hex: "#ff4d4f" },
+      { id: "green", name: "Зелёная", hex: "#2ecc71" },
+      { id: "violet", name: "Фиолетовая", hex: "#b366ff" },
+      { id: "pink", name: "Розовая", hex: "#ff66b3" }
+    ];
+
+    const GIFT_UPGRADE_BACKGROUNDS = [
+      { id: "onyx_black", name: "Onyx Black (0.5%)", bg: "linear-gradient(135deg, #060709, #181a20)", border: "#d4af37", text: "#f7dc6f", weight: 1, rare: true },
+      { id: "pure_gold", name: "Pure Gold (1.0%)", bg: "linear-gradient(135deg, #b8860b, #ffd700)", border: "#fff1a8", text: "#1f1500", weight: 2, rare: true },
+      { id: "platinum", name: "Platinum (1.5%)", bg: "linear-gradient(135deg, #7f8c8d, #d5dbdb)", border: "#ffffff", text: "#17202a", weight: 3, rare: true },
+      { id: "aurora_neon", name: "Aurora Borealis (1.2%)", bg: "linear-gradient(135deg, #00c9ff, #92fe9d)", border: "#e0ffff", text: "#04261f", weight: 2, rare: true },
+      { id: "blood_eclipse", name: "Blood Eclipse (1.5%)", bg: "linear-gradient(135deg, #1a0005, #8b0000)", border: "#ff4d6d", text: "#ffd6de", weight: 3, rare: true },
+      { id: "cosmic_nebula", name: "Cosmic Nebula (1.8%)", bg: "linear-gradient(135deg, #240b36, #c31432)", border: "#ff9a9e", text: "#ffffff", weight: 3, rare: true },
+      { id: "cyber_matrix", name: "Cyber Matrix (2.0%)", bg: "linear-gradient(135deg, #041f0e, #00e676)", border: "#b9f6ca", text: "#02170a", weight: 4, rare: true },
+      { id: "royal_velvet", name: "Royal Velvet (2.0%)", bg: "linear-gradient(135deg, #1d0c3b, #6a11cb)", border: "#d7b5ff", text: "#ffffff", weight: 4, rare: true },
+      { id: "rose_gold", name: "Rose Gold (2.0%)", bg: "linear-gradient(135deg, #b76e79, #f4c2c2)", border: "#ffe4e1", text: "#2b1116", weight: 4 },
+      { id: "crimson_ruby", name: "Crimson Ruby (3.0%)", bg: "linear-gradient(135deg, #8e0e19, #e53935)", border: "#ff8a80", text: "#ffffff", weight: 6 },
+      { id: "strawberry", name: "Strawberry (3.5%)", bg: "linear-gradient(135deg, #c2185b, #ff5c8d)", border: "#ffb2c8", text: "#ffffff", weight: 7 },
+      { id: "coral_red", name: "Coral Red (4.0%)", bg: "linear-gradient(135deg, #d84315, #ff7043)", border: "#ffab91", text: "#ffffff", weight: 8 },
+      { id: "amber_sunset", name: "Amber Sunset (4.5%)", bg: "linear-gradient(135deg, #ef6c00, #ffb74d)", border: "#ffe0b2", text: "#261200", weight: 9 },
+      { id: "lemon_zest", name: "Lemon Zest (4.5%)", bg: "linear-gradient(135deg, #c99700, #ffe033)", border: "#fff59d", text: "#261d00", weight: 9 },
+      { id: "emerald", name: "Emerald (3.5%)", bg: "linear-gradient(135deg, #0b6623, #2ecc71)", border: "#82e0aa", text: "#ffffff", weight: 7 },
+      { id: "jade_mint", name: "Jade Mint (4.5%)", bg: "linear-gradient(135deg, #16a085, #48c9b0)", border: "#a3e4d7", text: "#072922", weight: 9 },
+      { id: "birch", name: "Birch (5.0%)", bg: "linear-gradient(135deg, #43b59c, #88ebd4)", border: "#c4f7eb", text: "#0d2620", weight: 10 },
+      { id: "forest_pine", name: "Forest Pine (4.5%)", bg: "linear-gradient(135deg, #1b4332, #40916c)", border: "#95d5b2", text: "#ffffff", weight: 9 },
+      { id: "lime_neon", name: "Neon Lime (4.0%)", bg: "linear-gradient(135deg, #558b2f, #aed581)", border: "#dcedc8", text: "#142407", weight: 8 },
+      { id: "cobalt_blue", name: "Cobalt Blue (4.5%)", bg: "linear-gradient(135deg, #154360, #2980b9)", border: "#85c1e9", text: "#ffffff", weight: 9 },
+      { id: "sapphire", name: "Sapphire (3.5%)", bg: "linear-gradient(135deg, #0d256e, #2d6cdf)", border: "#82b1ff", text: "#ffffff", weight: 7 },
+      { id: "sky_cyan", name: "Sky Cyan (5.0%)", bg: "linear-gradient(135deg, #0288d1, #4fc3f7)", border: "#b3e5fc", text: "#042333", weight: 10 },
+      { id: "arctic_ice", name: "Arctic Ice (4.5%)", bg: "linear-gradient(135deg, #4dd0e1, #b2ebf2)", border: "#e0f7fa", text: "#062c30", weight: 9 },
+      { id: "midnight_navy", name: "Midnight Navy (3.5%)", bg: "linear-gradient(135deg, #0f172a, #1e3a8a)", border: "#60a5fa", text: "#e2e8f0", weight: 7 },
+      { id: "cyber_violet", name: "Cyber Violet (4.0%)", bg: "linear-gradient(135deg, #4a148c, #9c27b0)", border: "#e1bee7", text: "#ffffff", weight: 8 },
+      { id: "amethyst", name: "Amethyst (4.0%)", bg: "linear-gradient(135deg, #5e35b1, #9575cd)", border: "#d1c4e9", text: "#ffffff", weight: 8 },
+      { id: "lavender", name: "Lavender (5.0%)", bg: "linear-gradient(135deg, #7e57c2, #ce93d8)", border: "#f3e5f5", text: "#1f0d26", weight: 10 },
+      { id: "orchid_pink", name: "Orchid Pink (4.5%)", bg: "linear-gradient(135deg, #ad1457, #f06292)", border: "#f8bbd0", text: "#ffffff", weight: 9 },
+      { id: "chocolate", name: "Velvet Cocoa (4.5%)", bg: "linear-gradient(135deg, #3e2723, #795548)", border: "#d7ccc8", text: "#ffffff", weight: 9 },
+      { id: "graphite", name: "Steel Graphite (4.5%)", bg: "linear-gradient(135deg, #263238, #546e7a)", border: "#cfd8dc", text: "#ffffff", weight: 9 },
+      { id: "sunset_peach", name: "Sunset Peach (4.5%)", bg: "linear-gradient(135deg, #ff7e5f, #feb47b)", border: "#ffe5d4", text: "#2b1006", weight: 9 },
+      { id: "hologram_prism", name: "Hologram Prism (1.0%)", bg: "linear-gradient(135deg, #ff6fd8, #3813c2, #00f5d4)", border: "#ffffff", text: "#ffffff", weight: 2, rare: true }
+    ];
+        function rollUpgradeBackground() {
+      const total = GIFT_UPGRADE_BACKGROUNDS.reduce((acc, item) => acc + (item.weight || 1), 0);
+      let r = Math.random() * total;
+      for (const item of GIFT_UPGRADE_BACKGROUNDS) {
+        r -= (item.weight || 1);
+        if (r <= 0) return item;
+      }
+      return GIFT_UPGRADE_BACKGROUNDS[0];
+    }
+
+    function getGiftBgSpec(gift) {
+      if (!gift || !gift.bgId) return null;
+      return GIFT_UPGRADE_BACKGROUNDS.find(x => x.id === gift.bgId) || null;
+    }
+
+    const EMOJIS = ["😀", "😂", "😍", "🔥", "👍", "❤️", "🎉", "😎", "🙏", "😭", "⚡", "💎", "🚀", "👑", "🍭", "🐸", "🥊", "⭐", "₮", "👌", "🤝", "😈", "🫡", "💯"];
+
+    const BASE_NFTS = [
+      { id: "lol_pop", name: "lol pop", icon: "🍭", price: 150, upgradeCost: 25, maxUpgrades: 1 },
+      { id: "plush_pepe", name: "plush pepe", icon: "🐸", price: 2000, upgradeCost: 100, maxUpgrades: 1 },
+      { id: "ufc_box", name: "UFC box", icon: "🥊", price: 500, upgradeCost: 50, maxUpgrades: 1 },
+      { id: "durov_cap", name: "Durov's Cap", icon: "🧢", price: 1500, upgradeCost: 80, maxUpgrades: 1 },
+      { id: "astral_shard", name: "Astral Shard", icon: "🔮", price: 900, upgradeCost: 60, maxUpgrades: 1 },
+      { id: "sharp_tongue", name: "Sharp Tongue", icon: "👅", price: 450, upgradeCost: 40, maxUpgrades: 1 },
+      { id: "scared_cat", name: "Scared Cat", icon: "🙀", price: 350, upgradeCost: 35, maxUpgrades: 1 },
+      { id: "signet_ring", name: "Signet Ring", icon: "💍", price: 1200, upgradeCost: 75, maxUpgrades: 1 }
+    ];
+
+    const SMARTMENT_DEFAULT_LOTS = [
+      { id: "sm_u_king", type: "username", handle: "king", title: "@king", priceUsdt: 15, tag: "Короткий 4-букв." },
+      { id: "sm_u_crypto", type: "username", handle: "crypto", title: "@crypto", priceUsdt: 25, tag: "ТОП Крипто" },
+      { id: "sm_u_vip", type: "username", handle: "vip", title: "@vip", priceUsdt: 40, tag: "Ультра-редкий 3-букв." },
+      { id: "sm_u_ton", type: "username", handle: "ton", title: "@ton", priceUsdt: 50, tag: "Легендарный" },
+      { id: "sm_u_ceo", type: "username", handle: "ceo", title: "@ceo", priceUsdt: 35, tag: "Бизнес-статус" },
+      { id: "sm_u_angel", type: "username", handle: "angel", title: "@angel", priceUsdt: 12, tag: "Коллекционный" },
+      { id: "sm_n_pepe_onyx", type: "nft", nftId: "plush_pepe", name: "plush pepe", icon: "🐸", bgId: "onyx_black", serial: 7, priceUsdt: 30, tag: "Onyx Black · #7" },
+      { id: "sm_n_cap_gold", type: "nft", nftId: "durov_cap", name: "Durov's Cap", icon: "🧢", bgId: "pure_gold", serial: 1, priceUsdt: 45, tag: "Genesis #1 · Pure Gold" },
+      { id: "sm_n_shard_holo", type: "nft", nftId: "astral_shard", name: "Astral Shard", icon: "🔮", bgId: "hologram_prism", serial: 13, priceUsdt: 22, tag: "Hologram Prism · #13" },
+      { id: "sm_n_ring_plat", type: "nft", nftId: "signet_ring", name: "Signet Ring", icon: "💍", bgId: "platinum", serial: 5, priceUsdt: 28, tag: "Platinum · #5" }
+    ];
+
+    let app = {
+      me: null, users: [], nfts: [...BASE_NFTS], messages: [], typing: {}, pinnedByChat: {}, hiddenChats: {},
+      smartmentLots: [...SMARTMENT_DEFAULT_LOTS], smartmentSoldIds: [], auctions: [], nextSerial: GIFT_SERIAL_MIN,
+      tab: "chats", subView: null, peer: null, search: "", profileSegment: "posts",
+      marketGroupFilter: "ALL", smartmentTab: "usernames", authMode: "login",
+      cloudReady: false, syncInFlight: false, grantBusy: false, giftRecipient: "",
+      giftSelectedId: BASE_NFTS[0].id, replyToId: null, editingMsgId: null,
+      knownIncomingIds: new Set(), renderedMsgIds: new Set(), initializedIncoming: false, lastRenderSig: ""
+    };
+        function escapeHtml(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+    function cleanHandle(v) { return (v || "").trim().replace(/^@+/, "").toLowerCase(); }
+    function cleanBadge(v) {
+      const b = String(v || "").trim().toLowerCase();
+      return ["official", "scam", "fake"].includes(b) ? b : "";
+    }
+    function isDeletedAccount(u) { return Boolean(u && u.deleted); }
+    function isAdminHandle(handle) { return ADMIN_HANDLES.has(cleanHandle(handle)); }
+    function isMonk(u) { return Boolean(u && !isDeletedAccount(u) && isAdminHandle(u.username)); }
+    function getChatKey(a, b) { return [cleanHandle(a), cleanHandle(b)].sort().join("__"); }
+
+    function getUserPrefs(u) {
+      const p = (u && u.prefs && typeof u.prefs === "object") ? u.prefs : {};
+      const qr = Array.isArray(p.quickReactions) && p.quickReactions.length
+        ? p.quickReactions.map(s => String(s).trim()).filter(Boolean).slice(0, 8)
+        : [...DEFAULT_QUICK_REACTIONS];
+      return {
+        soundEnabled: p.soundEnabled !== false,
+        dndUntil: Number(p.dndUntil || 0),
+        mutedPeers: Array.isArray(p.mutedPeers) ? p.mutedPeers.map(cleanHandle).filter(Boolean) : [],
+        quickReactions: qr
+      };
+    }
+
+    function isPeerMuted(me, peerHandle) { return getUserPrefs(me).mutedPeers.includes(cleanHandle(peerHandle)); }
+    function isNotificationsSilenced(me, fromHandle) {
+      if (cleanHandle(fromHandle) === SYS_BOT_HANDLE) return false;
+      const prefs = getUserPrefs(me);
+      if (!prefs.soundEnabled) return true;
+      if (prefs.dndUntil && Date.now() < prefs.dndUntil) return true;
+      if (fromHandle && prefs.mutedPeers.includes(cleanHandle(fromHandle))) return true;
+      return false;
+    }
+
+    function playSoftIncomingChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.055, now + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.3);
+        setTimeout(() => ctx.close().catch(() => {}), 450);
+      } catch (_) {}
+    }
+
+    function detectNewIncomingMessages() {
+      if (!app.me) return;
+      const meHandle = cleanHandle(app.me.username);
+      const incoming = (app.messages || []).filter(m => m.to === meHandle && m.from !== meHandle);
+      if (!app.initializedIncoming) {
+        incoming.forEach(m => app.knownIncomingIds.add(String(m.id)));
+        app.initializedIncoming = true;
+        return;
+      }
+      let shouldChime = false;
+      for (const m of incoming) {
+        const idStr = String(m.id);
+        if (!app.knownIncomingIds.has(idStr)) {
+          app.knownIncomingIds.add(idStr);
+          const activeThreadWithSender = app.tab === "chats" && app.subView === "thread" && cleanHandle(app.peer) === m.from;
+          if (!activeThreadWithSender && !isNotificationsSilenced(app.me, m.from)) shouldChime = true;
+        }
+      }
+      if (shouldChime) playSoftIncomingChime();
+    }
+        function starBadge(u) {
+      if (!u || !u.premium || isDeletedAccount(u)) return "";
+      const c = STAR_COLORS.find(x => x.id === (u.starColor || "blue")) || STAR_COLORS[0];
+      return `<span class="prem-star" title="SmartMes Premium" style="color:${c.hex};text-shadow:0 0 8px ${c.hex}88;">★</span>`;
+    }
+    function accountBadge(u) {
+      if (!u || isDeletedAccount(u)) return "";
+      const b = cleanBadge(u.badge);
+      if (b === "official") return `<span class="acc-badge official">OFFICIAL</span>`;
+      if (b === "scam") return `<span class="acc-badge scam">SCAM</span>`;
+      if (b === "fake") return `<span class="acc-badge fake">FAKE</span>`;
+      return "";
+    }
+    function badgeAlertHtml(u) {
+      if (!u || isDeletedAccount(u)) return "";
+      const b = cleanBadge(u.badge);
+      if (b === "scam") return `<div class="badge-alert">⚠️ Осторожно: аккаунт <b>@${escapeHtml(u.username)}</b> помечен меткой <b>SCAM</b>.</div>`;
+      if (b === "fake") return `<div class="badge-alert fake">⚠️ Внимание: аккаунт <b>@${escapeHtml(u.username)}</b> помечен меткой <b>FAKE</b>.</div>`;
+      return "";
+    }
+
+    function computeNextSerial(users, savedNext) {
+      let maxUsed = 15;
+      for (const u of (users || [])) {
+        for (const g of (u.gifts || [])) {
+          const n = Number(g && g.serial);
+          if (Number.isInteger(n) && n >= GIFT_SERIAL_MIN && n <= GIFT_SERIAL_MAX && n > maxUsed) maxUsed = n;
+        }
+      }
+      return Math.max(GIFT_SERIAL_MIN, Number(savedNext || 16), maxUsed + 1);
+    }
+
+    function allocateGiftSerial() {
+      const s = readStore();
+      const candidate = computeNextSerial(s.users, s.nextSerial);
+      if (candidate > GIFT_SERIAL_MAX) return null;
+      s.nextSerial = candidate + 1;
+      writeStore(s);
+      app.nextSerial = s.nextSerial;
+      return candidate;
+    }
+
+    function ensureSystemAccounts(users) {
+      const list = Array.isArray(users) ? [...users] : [];
+      const now = Date.now();
+      const baseDefaults = [
+        {
+          username: "monk", name: "Monk", pass: btoa("monk1234"), stars: 9999, usdt: 100,
+          premium: true, starColor: "gold", badge: "official", deleted: false,
+          phoneOrBio: "Главный администратор SmartMes", avatarUrl: "", posts: [], archivedPosts: [], gifts: [],
+          ownedUsernames: ["monk"],
+          prefs: { soundEnabled: true, dndUntil: 0, mutedPeers: [], quickReactions: [...DEFAULT_QUICK_REACTIONS] },
+          lastSeen: now
+        },
+        {
+          username: "smartmes", name: "SmartMes", pass: btoa("smartmes_sys_2026"), stars: 99999, usdt: 500,
+          premium: true, starColor: "blue", badge: "official", deleted: false,
+          phoneOrBio: "Официальный канал и аукционы @SmartMes", avatarUrl: "", posts: [], archivedPosts: [], gifts: [],
+          ownedUsernames: ["smartmes"],
+          prefs: { soundEnabled: true, dndUntil: 0, mutedPeers: [], quickReactions: [...DEFAULT_QUICK_REACTIONS] },
+          lastSeen: now
+        }
+      ];
+      for (const defAcc of baseDefaults) {
+        const idx = list.findIndex(u => cleanHandle(u.username) === defAcc.username);
+        if (idx < 0) list.unshift(defAcc);
+        else {
+          list[idx] = {
+            ...list[idx],
+            deleted: false,
+            premium: true,
+            badge: list[idx].badge || "official",
+            lastSeen: Math.max(Number(list[idx].lastSeen || 0), now)
+          };
+        }
+      }
+      return list;
+    }
+
+    function defaultStore() {
+      return {
+        users: ensureSystemAccounts([]),
+        nfts: [...BASE_NFTS], messages: [], typing: {}, pinnedByChat: {}, hiddenChats: {},
+        smartmentLots: [...SMARTMENT_DEFAULT_LOTS], smartmentSoldIds: [], auctions: [], nextSerial: 16
+      };
+    }
+
+    function readStore() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+        if (raw && Array.isArray(raw.users) && raw.users.length) {
+          raw.users = ensureSystemAccounts(raw.users);
+          raw.nfts = [...BASE_NFTS];
+          raw.messages = Array.isArray(raw.messages) ? raw.messages : [];
+          raw.typing = raw.typing && typeof raw.typing === "object" ? { ...raw.typing } : {};
+          raw.pinnedByChat = raw.pinnedByChat && typeof raw.pinnedByChat === "object" ? { ...raw.pinnedByChat } : {};
+          raw.hiddenChats = raw.hiddenChats && typeof raw.hiddenChats === "object" ? { ...raw.hiddenChats } : {};
+          raw.smartmentLots = Array.isArray(raw.smartmentLots) && raw.smartmentLots.length ? raw.smartmentLots : [...SMARTMENT_DEFAULT_LOTS];
+          raw.smartmentSoldIds = Array.isArray(raw.smartmentSoldIds) ? raw.smartmentSoldIds : [];
+          raw.auctions = Array.isArray(raw.auctions) ? raw.auctions : [];
+          raw.nextSerial = computeNextSerial(raw.users, raw.nextSerial);
+          return raw;
+        }
+      } catch (_) {}
+      const def = defaultStore();
+      writeStore(def);
+      return def;
+    }
+
+    function writeStore(data) {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); return true; }
+      catch (_) {
+        const slim = {
+          ...data,
+          users: (data.users || []).map(u => ({
+            ...u,
+            posts: (u.posts || []).slice(0, 6).map(p => ({ ...p, img: p.img && p.img.length > 180000 ? "" : p.img }))
+          }))
+        };
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(slim)); return true; } catch (__) { return false; }
+      }
+    }
+        async function sbFetch(path, options = {}) {
+      const headers = {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`,
+        "Content-Type": "application/json",
+        ...(options.headers || {})
+      };
+      const res = await fetch(`${SUPABASE_REST_URL}${path}`, { ...options, headers });
+      if (!res.ok) throw new Error((await res.text().catch(() => "")) || `HTTP ${res.status}`);
+      if (res.status === 204) return null;
+      const rawText = await res.text();
+      return rawText ? JSON.parse(rawText) : null;
+    }
+
+    function mergeGiftsByUid(aGifts, bGifts) {
+      const map = new Map();
+      for (const g of (Array.isArray(bGifts) ? bGifts : [])) if (g && g.uid) map.set(g.uid, g);
+      for (const g of (Array.isArray(aGifts) ? aGifts : [])) {
+        if (g && g.uid) {
+          const prev = map.get(g.uid);
+          map.set(g.uid, prev ? { ...prev, ...g, upgrades: Math.max(Number(prev.upgrades || 0), Number(g.upgrades || 0)) } : g);
+        }
+      }
+      return Array.from(map.values());
+    }
+
+    function toProfileRow(u) {
+      const n = normalizeUserRecord(u);
+      return {
+        username: n.username, name: n.name, pass: n.pass || "", stars: Number(n.stars ?? 0), usdt: Number(n.usdt ?? 0),
+        premium: Boolean(n.premium), star_color: n.starColor || "blue", badge: n.badge || "", deleted: Boolean(n.deleted),
+        phone_or_bio: n.phoneOrBio || "", avatar_url: n.avatarUrl || "", posts: n.posts || [], archived_posts: n.archivedPosts || [],
+        gifts: n.gifts || [], last_seen: Number(n.lastSeen || 0)
+      };
+    }
+
+    function fromProfileRow(row) {
+      if (!row || typeof row !== "object") return row;
+      return {
+        ...row, starColor: row.star_color ?? row.starColor ?? "blue", phoneOrBio: row.phone_or_bio ?? row.phoneOrBio ?? "",
+        avatarUrl: row.avatar_url ?? row.avatarUrl ?? "", archivedPosts: row.archived_posts ?? row.archivedPosts ?? [],
+        lastSeen: row.last_seen ?? row.lastSeen ?? 0
+      };
+    }
+
+    function normalizeUserRecord(u) {
+      const handle = cleanHandle(u.username);
+      const isSys = isAdminHandle(handle);
+      const deleted = isSys ? false : Boolean(u && u.deleted);
+      const rawPrefs = (u && u.prefs && typeof u.prefs === "object") ? u.prefs : {};
+      const owned = Array.isArray(u.ownedUsernames) ? Array.from(new Set([handle, ...u.ownedUsernames.map(cleanHandle).filter(Boolean)])) : [handle];
+      return {
+        ...u, username: handle, name: deleted ? "пользователь удалён" : (u.name || handle),
+        stars: deleted ? 0 : Number(u.stars ?? 0), usdt: deleted ? 0 : Number(u.usdt ?? 0),
+        premium: deleted ? false : (isSys ? true : Boolean(u.premium)), starColor: u.starColor || "blue",
+        badge: deleted ? "" : (isSys && !u.badge ? "official" : cleanBadge(u.badge)),
+        deleted, phoneOrBio: deleted ? "пользователь удалён" : (u.phoneOrBio || ""), avatarUrl: deleted ? "" : (u.avatarUrl || ""),
+        posts: deleted ? [] : (Array.isArray(u.posts) ? u.posts : []), archivedPosts: deleted ? [] : (Array.isArray(u.archivedPosts) ? u.archivedPosts : []),
+        gifts: deleted ? [] : (Array.isArray(u.gifts) ? u.gifts : []),
+        ownedUsernames: deleted ? [] : owned,
+        prefs: {
+          soundEnabled: rawPrefs.soundEnabled !== false, dndUntil: Number(rawPrefs.dndUntil || 0),
+          mutedPeers: Array.isArray(rawPrefs.mutedPeers) ? rawPrefs.mutedPeers.map(cleanHandle).filter(Boolean) : [],
+          quickReactions: Array.isArray(rawPrefs.quickReactions) && rawPrefs.quickReactions.length
+            ? rawPrefs.quickReactions.map(s => String(s).trim()).filter(Boolean).slice(0, 8) : [...DEFAULT_QUICK_REACTIONS]
+        },
+        lastSeen: deleted ? 0 : Number(u.lastSeen || Date.now())
+      };
+    }
+
+    function mergeUsersList(localUsers, remoteUsers) {
+      const map = new Map();
+      (localUsers || []).forEach(u => { const n = normalizeUserRecord(u); if (n.username) map.set(n.username, n); });
+      (remoteUsers || []).forEach(u => {
+        const n = normalizeUserRecord(u);
+        if (!n.username) return;
+        const prev = map.get(n.username);
+        if (!prev) { map.set(n.username, n); return; }
+        if (prev.deleted || n.deleted) { map.set(n.username, normalizeUserRecord({ ...(prev.deleted ? prev : n), deleted: true })); return; }
+        const mergedGifts = mergeGiftsByUid(prev.gifts, n.gifts);
+        const mergedUnames = Array.from(new Set([...(prev.ownedUsernames || []), ...(n.ownedUsernames || [])]));
+        if (Number(n.lastSeen || 0) >= Number(prev.lastSeen || 0)) map.set(n.username, { ...prev, ...n, gifts: mergedGifts, ownedUsernames: mergedUnames });
+        else map.set(n.username, { ...n, ...prev, gifts: mergedGifts, ownedUsernames: mergedUnames, lastSeen: Math.max(Number(n.lastSeen || 0), Number(prev.lastSeen || 0)) });
+      });
+      return ensureSystemAccounts(Array.from(map.values()));
+    }
+        function normalizeMessageRecord(m) {
+      const reactions = {};
+      if (m && m.reactions && typeof m.reactions === "object") {
+        Object.keys(m.reactions).forEach(em => {
+          const usersArr = Array.isArray(m.reactions[em]) ? Array.from(new Set(m.reactions[em].map(cleanHandle).filter(Boolean))) : [];
+          if (usersArr.length) reactions[em] = usersArr;
+        });
+      }
+      const fromH = cleanHandle(m.from || m.from_user);
+      const toH = cleanHandle(m.to || m.to_user);
+      return {
+        id: String(m.id), from: fromH, to: toH, from_user: fromH, to_user: toH,
+        text: String(m.text || ""), mediaUrl: String(m.mediaUrl || m.media_url || ""),
+        ts: Number(m.ts || Date.now()), replyToId: m.replyToId ? String(m.replyToId) : null,
+        forwardedFrom: m.forwardedFrom ? cleanHandle(m.forwardedFrom) : null,
+        edited: Boolean(m.edited), editedTs: Number(m.editedTs || 0), reactions
+      };
+    }
+
+    function toMessageRow(m) {
+      const n = normalizeMessageRecord(m);
+      return { id: n.id, from: n.from, to: n.to, from_user: n.from, to_user: n.to, text: n.text, ts: n.ts };
+    }
+
+    function mergeMessagesList(localMsgs, remoteMsgs) {
+      const map = new Map();
+      for (const raw of [...(localMsgs || []), ...(remoteMsgs || [])]) {
+        if (!raw || !raw.id) continue;
+        const n = normalizeMessageRecord(raw);
+        const prev = map.get(n.id);
+        if (!prev) map.set(n.id, n);
+        else {
+          const mergedReacts = { ...(prev.reactions || {}) };
+          Object.keys(n.reactions || {}).forEach(em => {
+            const combined = new Set([...(mergedReacts[em] || []), ...(n.reactions[em] || [])]);
+            if (combined.size) mergedReacts[em] = Array.from(combined);
+          });
+          const useNewerEdit = (n.editedTs || 0) >= (prev.editedTs || 0);
+          map.set(n.id, {
+            ...(useNewerEdit ? n : prev),
+            text: useNewerEdit ? n.text : prev.text,
+            mediaUrl: prev.mediaUrl || n.mediaUrl || "",
+            edited: Boolean(prev.edited || n.edited),
+            editedTs: Math.max(Number(prev.editedTs || 0), Number(n.editedTs || 0)),
+            replyToId: prev.replyToId || n.replyToId || null,
+            forwardedFrom: prev.forwardedFrom || n.forwardedFrom || null,
+            reactions: mergedReacts
+          });
+        }
+      }
+      return Array.from(map.values()).sort((a, b) => a.ts - b.ts);
+    }
+
+    function syncFromStorage() {
+      const s = readStore();
+      app.users = mergeUsersList(s.users, []);
+      app.nfts = [...BASE_NFTS];
+      app.messages = mergeMessagesList(s.messages, []);
+      app.pinnedByChat = s.pinnedByChat && typeof s.pinnedByChat === "object" ? { ...s.pinnedByChat } : {};
+      app.hiddenChats = s.hiddenChats && typeof s.hiddenChats === "object" ? { ...s.hiddenChats } : {};
+      app.smartmentLots = Array.isArray(s.smartmentLots) && s.smartmentLots.length ? [...s.smartmentLots] : [...SMARTMENT_DEFAULT_LOTS];
+      app.smartmentSoldIds = Array.isArray(s.smartmentSoldIds) ? [...s.smartmentSoldIds] : [];
+      app.auctions = Array.isArray(s.auctions) ? [...s.auctions] : [];
+      app.nextSerial = computeNextSerial(app.users, s.nextSerial);
+      const now = Date.now();
+      const tMap = { ...(s.typing || {}) };
+      Object.keys(tMap).forEach(k => { if (!tMap[k] || Number(tMap[k].until || 0) < now) delete tMap[k]; });
+      app.typing = tMap;
+      if (app.me) {
+        const fresh = app.users.find(u => u.username === app.me.username);
+        if (fresh) app.me = { ...fresh };
+      }
+      detectNewIncomingMessages();
+    }
+        async function pushUserCloud(user) {
+      try {
+        await sbFetch("profiles?on_conflict=username", {
+          method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify([toProfileRow(user)])
+        });
+        app.cloudReady = true;
+      } catch (err) { console.warn("SmartMes pushUserCloud:", err); }
+    }
+
+    async function pushMessageCloud(msg) {
+      try {
+        await sbFetch("messages?on_conflict=id", {
+          method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+          body: JSON.stringify([toMessageRow(msg)])
+        });
+        app.cloudReady = true;
+      } catch (err) { console.warn("SmartMes pushMessageCloud:", err); }
+    }
+
+    async function syncCloudNow() {
+      if (app.syncInFlight || app.grantBusy) return;
+      app.syncInFlight = true;
+      try {
+        const [remoteUsers, remoteMessages] = await Promise.all([
+          sbFetch("profiles?select=*&limit=200").catch(() => null),
+          sbFetch("messages?select=*&order=ts.asc&limit=500").catch(() => null)
+        ]);
+        if (Array.isArray(remoteUsers) || Array.isArray(remoteMessages)) {
+          app.cloudReady = true;
+          const s = readStore();
+          const mappedProfiles = Array.isArray(remoteUsers) ? remoteUsers.map(fromProfileRow) : [];
+          const mergedUsers = mergeUsersList(s.users, mappedProfiles);
+          const mergedMsgs = mergeMessagesList(s.messages, Array.isArray(remoteMessages) ? remoteMessages : []);
+          writeStore({ ...s, users: mergedUsers, messages: mergedMsgs, nextSerial: computeNextSerial(mergedUsers, s.nextSerial) });
+          syncFromStorage();
+          const activeEl = document.activeElement;
+          const isEditingForm = activeEl && ["INPUT", "SELECT", "TEXTAREA"].includes(activeEl.tagName);
+          const inStaticView = (app.tab === "settings" && ["gifts", "smartment", "market", "auctions"].includes(app.subView)) || app.tab === "admin";
+          if (app.me && !isEditingForm && !inStaticView) paintApp(false);
+        }
+      } finally { app.syncInFlight = false; }
+    }
+
+    function saveUser(user, prevHandle = null, options = {}) {
+      const keepSeen = Boolean(options.keepSeen);
+      const nextUser = normalizeUserRecord({
+        ...user,
+        lastSeen: isDeletedAccount(user) ? 0 : (keepSeen ? Number(user.lastSeen || Date.now()) : Date.now())
+      });
+      const s = readStore();
+      const key = cleanHandle(prevHandle || nextUser.username);
+      const i = s.users.findIndex(u => cleanHandle(u.username) === key);
+      if (i >= 0) s.users[i] = nextUser; else s.users.push(nextUser);
+      if (prevHandle && key !== nextUser.username) {
+        s.messages = (s.messages || []).map(m => ({
+          ...m,
+          from: cleanHandle(m.from) === key ? nextUser.username : m.from,
+          to: cleanHandle(m.to) === key ? nextUser.username : m.to
+        }));
+      }
+      s.users = ensureSystemAccounts(s.users);
+      s.nextSerial = computeNextSerial(s.users, s.nextSerial);
+      const ok = writeStore(s);
+      syncFromStorage();
+      if (app.me && (app.me.username === nextUser.username || cleanHandle(prevHandle) === app.me.username)) {
+        app.me = { ...nextUser };
+        localStorage.setItem(ACTIVE_USER_KEY, nextUser.username);
+      }
+      if (!options.skipCloud) pushUserCloud(nextUser);
+      return ok;
+    }
+
+    function deleteAccountByAdmin(targetHandle) {
+      if (!app.me || !isMonk(app.me)) return;
+      const h = cleanHandle(targetHandle);
+      if (!h || isAdminHandle(h)) return;
+      syncFromStorage();
+      const target = app.users.find(u => cleanHandle(u.username) === h);
+      if (!target) return;
+      saveUser(normalizeUserRecord({
+        ...target, username: h, name: "пользователь удалён", phoneOrBio: "пользователь удалён",
+        deleted: true, premium: false, badge: "", stars: 0, usdt: 0, avatarUrl: "", posts: [], archivedPosts: [], gifts: [], ownedUsernames: [], lastSeen: 0
+      }));
+    }
+
+    function restoreAccountByAdmin(targetHandle) {
+      if (!app.me || !isMonk(app.me)) return;
+      const h = cleanHandle(targetHandle);
+      if (!h) return;
+      syncFromStorage();
+      const target = app.users.find(u => cleanHandle(u.username) === h);
+      if (!target) return;
+      saveUser(normalizeUserRecord({
+        ...target, username: h, name: h, phoneOrBio: "SmartMes", deleted: false, ownedUsernames: [h], lastSeen: Date.now()
+      }));
+    }
+        function hideChatForMe(peerHandle) {
+      if (!app.me) return;
+      const meH = cleanHandle(app.me.username);
+      const peerH = cleanHandle(peerHandle);
+      const s = readStore();
+      s.hiddenChats = s.hiddenChats || {};
+      s.hiddenChats[meH] = Array.from(new Set([...(s.hiddenChats[meH] || []), peerH]));
+      writeStore(s);
+      app.hiddenChats = { ...s.hiddenChats };
+      if (cleanHandle(app.peer) === peerH) { app.peer = null; app.subView = null; }
+      app.lastRenderSig = "";
+      paintApp(true);
+    }
+
+    function unhideChatForMe(peerHandle) {
+      if (!app.me) return;
+      const meH = cleanHandle(app.me.username);
+      const peerH = cleanHandle(peerHandle);
+      const s = readStore();
+      s.hiddenChats = s.hiddenChats || {};
+      s.hiddenChats[meH] = (s.hiddenChats[meH] || []).filter(x => cleanHandle(x) !== peerH);
+      writeStore(s);
+      app.hiddenChats = { ...s.hiddenChats };
+    }
+
+    function compressImageDataUrl(dataUrl, maxSide, quality) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width || 1, h = img.height || 1;
+          if (w > maxSide || h > maxSide) {
+            if (w >= h) { h = Math.round((h * maxSide) / w); w = maxSide; }
+            else { w = Math.round((w * maxSide) / h); h = maxSide; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, w);
+          canvas.height = Math.max(1, h);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.onerror = () => resolve(dataUrl);
+        img.src = dataUrl;
+      });
+    }
+
+    function showModal(html) { document.getElementById("modalBox").innerHTML = html; document.getElementById("modalBg").classList.remove("hidden"); }
+    function hideModal() { document.getElementById("modalBg").classList.add("hidden"); }
+    document.getElementById("modalBg").addEventListener("click", e => { if (e.target.id === "modalBg") hideModal(); });
+    function onlineNow(u) { return Boolean(u && !isDeletedAccount(u) && (isAdminHandle(u.username) || Date.now() - Number(u.lastSeen || 0) < 60000)); }
+    function typingTo(fromU, toU) { const rec = app.typing[cleanHandle(fromU)]; return Boolean(rec && rec.to === cleanHandle(toU) && Number(rec.until || 0) > Date.now()); }
+
+    function sendTyping(toHandle, active) {
+      if (!app.me) return;
+      const peerObj = app.users.find(u => u.username === cleanHandle(toHandle));
+      if (peerObj && isDeletedAccount(peerObj)) return;
+      const f = cleanHandle(app.me.username);
+      const t = active ? cleanHandle(toHandle) : "";
+      const s = readStore();
+      s.typing = s.typing || {};
+      if (t) s.typing[f] = { to: t, until: Date.now() + 2500 }; else delete s.typing[f];
+      writeStore(s);
+      app.typing = s.typing;
+    }
+
+    function sendMsgAsSender(senderHandle, toHandle, text, extra = {}) {
+      const fromH = cleanHandle(senderHandle || (app.me && app.me.username) || SYS_BOT_HANDLE);
+      const target = cleanHandle(toHandle);
+      const body = (text || "").trim();
+      const mediaUrl = String(extra.mediaUrl || "");
+      if ((!body && !mediaUrl) || !target || fromH === target) return;
+      const destUser = app.users.find(u => u.username === target);
+      if (destUser && isDeletedAccount(destUser)) return;
+      const msg = normalizeMessageRecord({
+        id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        from: fromH, to: target, from_user: fromH, to_user: target, text: body, mediaUrl, ts: Date.now(),
+        replyToId: extra.replyToId || null, forwardedFrom: extra.forwardedFrom || null, edited: false, editedTs: 0, reactions: {}
+      });
+      if (app.me && target === cleanHandle(app.me.username)) {
+        app.knownIncomingIds.add(String(msg.id));
+      }
+      app.messages = mergeMessagesList(app.messages, [msg]);
+      const s = readStore();
+      s.messages = mergeMessagesList(s.messages, [msg]);
+      writeStore(s);
+      pushMessageCloud(msg);
+    }
+
+    function sendMsg(toHandle, text, extra = {}) {
+      const target = cleanHandle(toHandle);
+      const body = (text || "").trim();
+      const mediaUrl = String(extra.mediaUrl || "");
+      if ((!body && !mediaUrl) || !app.me || !target) return;
+      const destUser = app.users.find(u => u.username === target);
+      if (destUser && isDeletedAccount(destUser)) {
+        showModal(`<h3>Недоступно</h3><p style="color:var(--muted)">Этот пользователь удалён, отправлять сообщения нельзя.</p><button class="btn" onclick="hideModal()">Ок</button>`);
+        return;
+      }
+      sendMsgAsSender(app.me.username, target, body, extra);
+      app.lastRenderSig = "";
+      paintScreen(false);
+    }
+        function startReplyMessage(msgId) { app.editingMsgId = null; app.replyToId = String(msgId); app.lastRenderSig = ""; paintScreen(false); setTimeout(() => document.getElementById("msgBox")?.focus(), 20); }
+    function startEditMessage(msgId) {
+      if (!app.me) return;
+      const m = app.messages.find(x => String(x.id) === String(msgId));
+      if (!m || cleanHandle(m.from) !== cleanHandle(app.me.username)) return;
+      app.replyToId = null; app.editingMsgId = String(msgId); app.lastRenderSig = ""; paintScreen(false);
+      setTimeout(() => { const inp = document.getElementById("msgBox"); if (inp) { inp.value = m.text; inp.focus(); } }, 20);
+    }
+    function cancelComposerMode() { app.replyToId = null; app.editingMsgId = null; app.lastRenderSig = ""; paintScreen(false); }
+
+    function saveEditedMessage(msgId, nextText) {
+      if (!app.me) return;
+      const trimmed = (nextText || "").trim();
+      if (!trimmed) return;
+      syncFromStorage();
+      const current = app.messages.find(x => String(x.id) === String(msgId));
+      if (!current || cleanHandle(current.from) !== cleanHandle(app.me.username)) return;
+      const updated = normalizeMessageRecord({ ...current, text: trimmed, edited: true, editedTs: Date.now() });
+      app.messages = mergeMessagesList(app.messages.filter(x => String(x.id) !== String(msgId)), [updated]);
+      const s = readStore();
+      s.messages = mergeMessagesList((s.messages || []).filter(x => String(x.id) !== String(msgId)), [updated]);
+      writeStore(s);
+      pushMessageCloud(updated);
+      app.editingMsgId = null; app.lastRenderSig = ""; paintScreen(false);
+    }
+
+    function toggleMessageReaction(msgId, emoji) {
+      if (!app.me) return;
+      const em = String(emoji || "").trim();
+      if (!em) return;
+      const meH = cleanHandle(app.me.username);
+      syncFromStorage();
+      const m = app.messages.find(x => String(x.id) === String(msgId));
+      if (!m) return;
+      const nextReactions = {};
+      Object.keys(m.reactions || {}).forEach(k => { nextReactions[k] = [...(m.reactions[k] || [])]; });
+      const list = nextReactions[em] || [];
+      if (list.includes(meH)) { const filtered = list.filter(x => x !== meH); if (filtered.length) nextReactions[em] = filtered; else delete nextReactions[em]; }
+      else nextReactions[em] = [...list, meH];
+      const updated = normalizeMessageRecord({ ...m, reactions: nextReactions, editedTs: Math.max(Number(m.editedTs || 0), Date.now()) });
+      app.messages = mergeMessagesList(app.messages.filter(x => String(x.id) !== String(msgId)), [updated]);
+      const s = readStore();
+      s.messages = mergeMessagesList((s.messages || []).filter(x => String(x.id) !== String(msgId)), [updated]);
+      writeStore(s);
+      pushMessageCloud(updated);
+      app.lastRenderSig = ""; paintScreen(false);
+    }
+
+    function togglePinMessage(peerHandle, msgId) {
+      if (!app.me) return;
+      const key = getChatKey(app.me.username, peerHandle);
+      const s = readStore();
+      s.pinnedByChat = s.pinnedByChat || {};
+      if (String(s.pinnedByChat[key] || "") === String(msgId)) delete s.pinnedByChat[key];
+      else s.pinnedByChat[key] = String(msgId);
+      writeStore(s);
+      app.pinnedByChat = { ...s.pinnedByChat };
+      app.lastRenderSig = ""; paintScreen(false);
+    }
+
+    function scrollToMessage(msgId) {
+      const el = document.querySelector(`[data-msg-id="${CSS.escape(String(msgId))}"]`);
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.add("highlight");
+      setTimeout(() => el.classList.remove("highlight"), 1400);
+    }
+
+    function openForwardModal(msgId) {
+      if (!app.me) return;
+      const m = app.messages.find(x => String(x.id) === String(msgId));
+      if (!m) return;
+      const targets = app.users.filter(u => u.username !== app.me.username && !isDeletedAccount(u));
+      if (!targets.length) { showModal(`<h3>Нет чатов</h3><button class="btn" onclick="hideModal()">Закрыть</button>`); return; }
+      showModal(`
+        <h3>Переслать сообщение</h3>
+        <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:10px;padding:10px;font-size:13px;">${escapeHtml(m.text)}</div>
+        <div class="field"><label>Чат</label><select id="fwdTargetSel">${targets.map(u => `<option value="${u.username}">${escapeHtml(u.name)} (@${escapeHtml(u.username)})</option>`).join("")}</select></div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn btn-dark" onclick="hideModal()">Отмена</button><button class="btn" id="confirmForwardBtn">Переслать</button></div>
+      `);
+      document.getElementById("confirmForwardBtn").addEventListener("click", () => {
+        const dest = cleanHandle(document.getElementById("fwdTargetSel").value);
+        hideModal(); unhideChatForMe(dest);
+        sendMsg(dest, m.text, { mediaUrl: m.mediaUrl || "", forwardedFrom: m.from });
+        app.tab = "chats"; app.subView = "thread"; app.peer = dest; app.replyToId = null; app.editingMsgId = null; app.lastRenderSig = ""; paintApp(true);
+      });
+    }
+        function toggleMutePeer(peerHandle) {
+      if (!app.me) return;
+      const peerH = cleanHandle(peerHandle);
+      syncFromStorage();
+      const cur = app.users.find(u => u.username === app.me.username) || app.me;
+      const prefs = getUserPrefs(cur);
+      const nextMuted = prefs.mutedPeers.includes(peerH) ? prefs.mutedPeers.filter(x => x !== peerH) : [...prefs.mutedPeers, peerH];
+      saveUser({ ...cur, prefs: { ...prefs, mutedPeers: nextMuted } });
+      app.lastRenderSig = ""; paintScreen(false);
+    }
+
+    function buildGiftObject(spec, fromHandle, customOverrides = {}) {
+      let serial = null;
+      const customNum = Number(customOverrides.serial);
+      if (Number.isInteger(customNum) && customNum >= GIFT_SERIAL_MIN && customNum <= GIFT_SERIAL_MAX) {
+        serial = customNum;
+      } else {
+        serial = allocateGiftSerial();
+      }
+      if (!serial) return null;
+      const bgSpec = customOverrides.bgId ? GIFT_UPGRADE_BACKGROUNDS.find(x => x.id === customOverrides.bgId) : null;
+      return {
+        uid: "g_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        serial,
+        nftId: spec.id,
+        name: customOverrides.customName || spec.name,
+        icon: customOverrides.customIcon || spec.icon,
+        upgradeCost: spec.upgradeCost || 50,
+        upgrades: bgSpec ? 1 : 0,
+        maxUpgrades: spec.maxUpgrades || 1,
+        bgId: bgSpec ? bgSpec.id : "",
+        bgName: bgSpec ? bgSpec.name : "",
+        forSale: false, salePrice: 0, saleCurrency: "STARS",
+        from: cleanHandle(fromHandle), ts: Date.now()
+      };
+    }
+
+    function purchaseGift(nftId, recipientHandle) {
+      if (!app.me) return;
+      syncFromStorage();
+      const chosenHandle = cleanHandle(recipientHandle || app.giftRecipient || app.me.username);
+      app.giftRecipient = chosenHandle; app.giftSelectedId = nftId;
+      const spec = app.nfts.find(x => x.id === nftId);
+      const dest = app.users.find(x => x.username === chosenHandle);
+      const buyer = app.users.find(x => x.username === app.me.username);
+      if (!spec || !dest || !buyer || isDeletedAccount(dest)) { showModal(`<h3>Ошибка</h3><p style="color:var(--muted)">Выберите активный аккаунт.</p><button class="btn" onclick="hideModal()">Закрыть</button>`); return; }
+      if (!isMonk(buyer) && buyer.stars < spec.price) { showModal(`<h3>Недостаточно звёзд</h3><p style="color:var(--muted)">Нужно ⭐ ${spec.price}.</p><button class="btn" onclick="hideModal()">Закрыть</button>`); return; }
+      const newGift = buildGiftObject(spec, buyer.username);
+      if (!newGift) { showModal(`<h3>Лимит серии</h3><button class="btn" onclick="hideModal()">Закрыть</button>`); return; }
+      const nextStars = isMonk(buyer) ? buyer.stars : (buyer.stars - spec.price);
+      saveUser({ ...buyer, stars: nextStars, gifts: buyer.username === dest.username ? [...(buyer.gifts || []), newGift] : [...(buyer.gifts || [])] });
+      if (dest.username !== buyer.username) {
+        saveUser({ ...dest, gifts: [...(dest.gifts || []), newGift] });
+        sendMsg(dest.username, `🎁 Подарок NFT «${spec.name}» #${newGift.serial} ${spec.icon}`);
+      }
+      showModal(`<h3>Подарок отправлен</h3><p><b>${spec.icon} ${spec.name} #${newGift.serial}</b> отправлен <b>@${dest.username}</b>.</p><button class="btn" onclick="hideModal()">Ок</button>`);
+      app.lastRenderSig = ""; paintScreen(false);
+    }
+
+    function transferGiftToUser(giftUid, targetHandle) {
+      if (!app.me) return;
+      syncFromStorage();
+      const destH = cleanHandle(targetHandle);
+      const sender = app.users.find(u => u.username === app.me.username);
+      const receiver = app.users.find(u => u.username === destH);
+      if (!sender || !receiver || receiver.username === sender.username || isDeletedAccount(receiver)) {
+        showModal(`<h3>Ошибка передачи</h3><p style="color:var(--muted)">Укажите корректный активный @юзернейм получателя.</p><button class="btn" onclick="hideModal()">Закрыть</button>`);
+        return;
+      }
+      const gift = (sender.gifts || []).find(g => g.uid === giftUid);
+      if (!gift) return;
+      const transferred = { ...gift, forSale: false, salePrice: 0, from: sender.username };
+      saveUser({ ...sender, gifts: (sender.gifts || []).filter(g => g.uid !== giftUid) });
+      saveUser({ ...receiver, gifts: [...(receiver.gifts || []), transferred] });
+      sendMsg(receiver.username, `🎁 Передал вам подарок NFT «${gift.name}» #${gift.serial || 1} ${gift.icon}`);
+      hideModal();
+      showModal(`<h3>Подарок передан!</h3><p><b>${gift.icon} ${gift.name} #${gift.serial || 1}</b> успешно передан пользователю <b>@${receiver.username}</b>.</p><button class="btn" onclick="hideModal()">Отлично</button>`);
+      app.lastRenderSig = ""; paintApp(false);
+    }
+        function applyUpgrade(giftUid) {
+      if (!app.me) return;
+      syncFromStorage();
+      const buyer = app.users.find(x => x.username === app.me.username);
+      if (!buyer) return;
+      const gifts = [...(buyer.gifts || [])];
+      const idx = gifts.findIndex(x => x.uid === giftUid);
+      if (idx < 0) return;
+      const g = { ...gifts[idx] };
+      if (g.upgrades >= g.maxUpgrades) { showModal(`<h3>Лимит улучшений</h3><button class="btn" onclick="hideModal()">Закрыть</button>`); return; }
+      if (!isMonk(buyer) && buyer.stars < g.upgradeCost) { showModal(`<h3>Недостаточно звёзд</h3><p style="color:var(--muted)">Нужно ⭐ ${g.upgradeCost}.</p><button class="btn" onclick="hideModal()">Закрыть</button>`); return; }
+      const rolledBg = rollUpgradeBackground();
+      g.upgrades += 1; g.bgId = rolledBg.id; g.bgName = rolledBg.name;
+      gifts[idx] = g;
+      const nextStars = isMonk(buyer) ? buyer.stars : (buyer.stars - g.upgradeCost);
+      saveUser({ ...buyer, stars: nextStars, gifts });
+      showModal(`
+        <h3>${rolledBg.rare ? "🖤 РЕДКИЙ ФОН!" : "✨ Подарок улучшен!"}</h3>
+        <div style="background:${rolledBg.bg};border:2px solid ${rolledBg.border};color:${rolledBg.text};padding:16px;border-radius:14px;text-align:center;">
+          <div style="font-size:36px;">${g.icon}</div>
+          <div style="font-weight:700;margin-top:6px;">${g.name} #${g.serial || ""}</div>
+          <div style="font-size:13px;margin-top:4px;">Фон: <b>${rolledBg.name}</b></div>
+        </div>
+        <button class="btn" onclick="hideModal()">Отлично</button>
+      `);
+      app.lastRenderSig = ""; paintApp(false);
+    }
+
+    function buySmartMentLot(lotId) {
+      if (!app.me) return;
+      syncFromStorage();
+      const lot = app.smartmentLots.find(x => x.id === lotId);
+      if (!lot) return;
+      if (app.smartmentSoldIds.includes(lot.id)) {
+        showModal(`<h3>Лот уже продан</h3><button class="btn" onclick="hideModal()">Ок</button>`);
+        return;
+      }
+      const buyer = app.users.find(u => u.username === app.me.username);
+      if (!buyer) return;
+      const price = Number(lot.priceUsdt || 0);
+      if (!isMonk(buyer) && Number(buyer.usdt || 0) < price) {
+        showModal(`<h3>Недостаточно USDT</h3><p style="color:var(--muted)">На карте SmartMes нужно <b>${price} USDT</b>.</p><button class="btn" onclick="hideModal()">Закрыть</button>`);
+        return;
+      }
+      const nextUsdt = isMonk(buyer) ? Number(buyer.usdt || 0) : Number((Number(buyer.usdt || 0) - price).toFixed(2));
+      if (lot.type === "username") {
+        const h = cleanHandle(lot.handle);
+        if (app.users.some(u => u.username === h && u.username !== buyer.username)) {
+          showModal(`<h3>Юзернейм занят</h3><button class="btn" onclick="hideModal()">Ок</button>`);
+          return;
+        }
+        const nextOwned = Array.from(new Set([...(buyer.ownedUsernames || [buyer.username]), h]));
+        saveUser({ ...buyer, usdt: nextUsdt, ownedUsernames: nextOwned });
+        const s = readStore();
+        s.smartmentSoldIds = Array.from(new Set([...(s.smartmentSoldIds || []), lot.id]));
+        writeStore(s);
+        syncFromStorage();
+        showModal(`
+          <h3>💎 Юзернейм @${escapeHtml(h)} куплен!</h3>
+          <p style="font-size:13px;color:var(--muted);">Он добавлен в вашу коллекцию юзернеймов. Активировать его в качестве основного можно прямо в Профиле!</p>
+          <button class="btn btn-usdt" onclick="hideModal()">Супер</button>
+        `);
+      } else if (lot.type === "nft") {
+        const baseSpec = BASE_NFTS.find(n => n.id === lot.nftId) || { id: lot.nftId, name: lot.name, icon: lot.icon, upgradeCost: 50, maxUpgrades: 1 };
+        const giftObj = buildGiftObject(baseSpec, "smartmes", { serial: lot.serial, bgId: lot.bgId, customName: lot.name, customIcon: lot.icon });
+        saveUser({ ...buyer, usdt: nextUsdt, gifts: [...(buyer.gifts || []), giftObj] });
+        const s = readStore();
+        s.smartmentSoldIds = Array.from(new Set([...(s.smartmentSoldIds || []), lot.id]));
+        writeStore(s);
+        syncFromStorage();
+        showModal(`
+          <h3>💎 Редкий NFT приобретён!</h3>
+          <p><b>${lot.icon} ${escapeHtml(lot.name)} #${lot.serial}</b> (${escapeHtml(lot.tag)}) добавлен в ваш профиль!</p>
+          <button class="btn btn-usdt" onclick="hideModal()">Отлично</button>
+        `);
+      }
+      app.lastRenderSig = ""; paintApp(false);
+    }
+
+    function createAuctionByAdmin(cfg) {
+      if (!app.me || !isMonk(app.me)) return;
+      syncFromStorage();
+      const title = (cfg.title || "").trim();
+      if (!title) return;
+      const startBid = Math.max(1, Number(cfg.startBid) || 100);
+      const currency = cfg.currency === "USDT" ? "USDT" : "STARS";
+      const durationMin = Math.max(1, Number(cfg.durationMin) || 30);
+      const auction = {
+        id: "auc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        kind: cfg.kind === "username" ? "username" : "nft",
+        handle: cleanHandle(cfg.handle || title),
+        icon: (cfg.icon || "🎁").trim() || "🎁",
+        title,
+        serial: Number(cfg.serial) || 1,
+        bgId: cfg.bgId || "",
+        currency,
+        currentBid: startBid,
+        highestBidder: "",
+        bidsCount: 0,
+        endsAt: Date.now() + durationMin * 60000,
+        status: "active",
+        createdAt: Date.now()
+      };
+      const s = readStore();
+      s.auctions = [auction, ...(s.auctions || [])];
+      writeStore(s);
+      syncFromStorage();
+
+      const announcement = `🔨 @SmartMes запустил аукцион: «${title}» #${auction.serial} ${auction.icon}! Стартовая ставка: ${startBid} ${currency === "USDT" ? "USDT" : "⭐"} (длительность ${durationMin} мин). Заходите в раздел «Аукционы»!`;
+      (app.users || []).forEach(u => {
+        if (!isDeletedAccount(u) && u.username !== SYS_BOT_HANDLE) {
+          unhideChatForMe(u.username);
+          sendMsgAsSender(SYS_BOT_HANDLE, u.username, announcement);
+        }
+      });
+      syncFromStorage();
+    }
+
+    function placeAuctionBid(auctionId, bidAmount) {
+      if (!app.me) return;
+      syncFromStorage();
+      const bidder = app.users.find(u => u.username === app.me.username);
+      if (!bidder || isDeletedAccount(bidder)) return;
+      const s = readStore();
+      const idx = (s.auctions || []).findIndex(a => a.id === auctionId);
+      if (idx < 0) return;
+      const auc = { ...s.auctions[idx] };
+      if (auc.status !== "active" || Date.now() > Number(auc.endsAt || 0)) {
+        showModal(`<h3>Аукцион завершён</h3><button class="btn" onclick="hideModal()">Ок</button>`);
+        return;
+      }
+      const amt = Number(bidAmount);
+      const minRequired = auc.bidsCount > 0 ? Number(auc.currentBid) + 1 : Number(auc.currentBid);
+      if (!amt || amt < minRequired) {
+        showModal(`<h3>Слишком низкая ставка</h3><p style="color:var(--muted)">Минимальная ставка: <b>${minRequired} ${auc.currency === "USDT" ? "USDT" : "⭐"}</b>.</p><button class="btn" onclick="hideModal()">Ок</button>`);
+        return;
+      }
+      if (!isMonk(bidder)) {
+        if (auc.currency === "USDT" && Number(bidder.usdt || 0) < amt) {
+          showModal(`<h3>Недостаточно USDT</h3><button class="btn" onclick="hideModal()">Закрыть</button>`);
+          return;
+        }
+        if (auc.currency === "STARS" && Number(bidder.stars || 0) < amt) {
+          showModal(`<h3>Недостаточно звёзд</h3><button class="btn" onclick="hideModal()">Закрыть</button>`);
+          return;
+        }
+      }
+      auc.currentBid = amt;
+      auc.highestBidder = bidder.username;
+      auc.bidsCount = Number(auc.bidsCount || 0) + 1;
+      s.auctions[idx] = auc;
+      writeStore(s);
+      syncFromStorage();
+      showModal(`<h3>Ставка принята!</h3><p>Ваша ставка <b>${amt} ${auc.currency === "USDT" ? "USDT" : "⭐"}</b> лидирует в лоте <b>${escapeHtml(auc.title)}</b>.</p><button class="btn btn-gold" onclick="hideModal()">Ок</button>`);
+      app.lastRenderSig = ""; paintScreen(false);
+    }
+
+    function finishAuctionByAdmin(auctionId) {
+      if (!app.me || !isMonk(app.me)) return;
+      syncFromStorage();
+      const s = readStore();
+      const idx = (s.auctions || []).findIndex(a => a.id === auctionId);
+      if (idx < 0) return;
+      const auc = { ...s.auctions[idx], status: "ended" };
+      s.auctions[idx] = auc;
+      writeStore(s);
+      syncFromStorage();
+
+      if (auc.highestBidder) {
+        const winner = app.users.find(u => u.username === cleanHandle(auc.highestBidder));
+        if (winner && !isDeletedAccount(winner)) {
+          const price = Number(auc.currentBid || 0);
+          const isUsdt = auc.currency === "USDT";
+          const nextStars = (!isUsdt && !isMonk(winner)) ? Math.max(0, Number(winner.stars || 0) - price) : winner.stars;
+          const nextUsdt = (isUsdt && !isMonk(winner)) ? Math.max(0, Number((Number(winner.usdt || 0) - price).toFixed(2))) : winner.usdt;
+          let nextGifts = [...(winner.gifts || [])];
+          let nextUnames = [...(winner.ownedUsernames || [winner.username])];
+          if (auc.kind === "username") {
+            const h = cleanHandle(auc.handle);
+            if (h) nextUnames = Array.from(new Set([...nextUnames, h]));
+          } else {
+            const baseSpec = BASE_NFTS.find(x => x.icon === auc.icon) || BASE_NFTS[0];
+            const gObj = buildGiftObject(baseSpec, SYS_BOT_HANDLE, { serial: auc.serial, bgId: auc.bgId, customName: auc.title, customIcon: auc.icon });
+            if (gObj) nextGifts.push(gObj);
+          }
+          saveUser({ ...winner, stars: nextStars, usdt: nextUsdt, gifts: nextGifts, ownedUsernames: nextUnames });
+          sendMsgAsSender(SYS_BOT_HANDLE, winner.username, `🏆 Поздравляем! Вы выиграли аукцион «${auc.title}» #${auc.serial} со ставкой ${price} ${isUsdt ? "USDT" : "⭐"}!`);
+        }
+      }
+      app.lastRenderSig = ""; paintScreen(false);
+    }
+
+    function switchActiveUsername(newHandle) {
+      if (!app.me) return;
+      syncFromStorage();
+      const targetH = cleanHandle(newHandle);
+      const cur = app.users.find(u => u.username === app.me.username);
+      if (!cur || !(cur.ownedUsernames || []).includes(targetH) || targetH === cur.username) return;
+      if (app.users.some(u => u.username === targetH && u.username !== cur.username)) {
+        showModal(`<h3>Ошибка</h3><p>Этот юзернейм уже используется.</p><button class="btn" onclick="hideModal()">Ок</button>`);
+        return;
+      }
+      const oldH = cur.username;
+      saveUser({ ...cur, username: targetH }, oldH);
+      showModal(`<h3>Юзернейм изменён</h3><p>Теперь ваш основной никнейм: <b>@${escapeHtml(targetH)}</b></p><button class="btn" onclick="hideModal()">Ок</button>`);
+      app.lastRenderSig = ""; paintApp(false);
+    }
+        function getMarketListings() {
+      const list = [];
+      for (const u of (app.users || [])) {
+        if (isDeletedAccount(u)) continue;
+        for (const g of (u.gifts || [])) {
+          if (g && g.forSale && Number(g.salePrice) > 0) {
+            list.push({ seller: u.username, gift: g, price: Number(g.salePrice), currency: g.saleCurrency === "USDT" ? "USDT" : "STARS" });
+          }
+        }
+      }
+      return list;
+    }
+
+    function listGiftOnMarket(giftUid, price, currency = "STARS") {
+      if (!app.me) return;
+      const p = Math.max(1, Number(price) || 0);
+      syncFromStorage();
+      const cur = app.users.find(u => u.username === app.me.username);
+      if (!cur) return;
+      const gifts = (cur.gifts || []).map(g => g.uid === giftUid ? { ...g, forSale: true, salePrice: p, saleCurrency: currency === "USDT" ? "USDT" : "STARS" } : g);
+      saveUser({ ...cur, gifts });
+      hideModal();
+      showModal(`<h3>Выставлено на Маркет</h3><p>Цена: <b>${p} ${currency === "USDT" ? "USDT" : "⭐"}</b>.</p><button class="btn" onclick="hideModal()">Ок</button>`);
+      app.lastRenderSig = ""; paintApp(false);
+    }
+
+    function unlistGiftFromMarket(giftUid) {
+      if (!app.me) return;
+      syncFromStorage();
+      const cur = app.users.find(u => u.username === app.me.username);
+      if (!cur) return;
+      const gifts = (cur.gifts || []).map(g => g.uid === giftUid ? { ...g, forSale: false, salePrice: 0 } : g);
+      saveUser({ ...cur, gifts });
+      hideModal(); app.lastRenderSig = ""; paintApp(false);
+    }
+
+    function buyMarketGift(sellerHandle, giftUid) {
+      if (!app.me) return;
+      syncFromStorage();
+      const buyer = app.users.find(u => u.username === app.me.username);
+      const seller = app.users.find(u => u.username === cleanHandle(sellerHandle));
+      if (!buyer || !seller || buyer.username === seller.username) return;
+      const gift = (seller.gifts || []).find(g => g.uid === giftUid && g.forSale);
+      if (!gift) { showModal(`<h3>Лот недоступен</h3><button class="btn" onclick="hideModal()">Ок</button>`); return; }
+      const price = Number(gift.salePrice || 0);
+      const isUsdt = gift.saleCurrency === "USDT";
+      if (!isMonk(buyer)) {
+        if (isUsdt && Number(buyer.usdt || 0) < price) { showModal(`<h3>Недостаточно USDT</h3><button class="btn" onclick="hideModal()">Закрыть</button>`); return; }
+        if (!isUsdt && Number(buyer.stars || 0) < price) { showModal(`<h3>Недостаточно звёзд</h3><button class="btn" onclick="hideModal()">Закрыть</button>`); return; }
+      }
+      const transferredGift = { ...gift, forSale: false, salePrice: 0, from: seller.username };
+      saveUser({
+        ...seller,
+        stars: isUsdt ? seller.stars : Number(seller.stars || 0) + price,
+        usdt: isUsdt ? Number((Number(seller.usdt || 0) + price).toFixed(2)) : seller.usdt,
+        gifts: (seller.gifts || []).filter(g => g.uid !== giftUid)
+      });
+      saveUser({
+        ...buyer,
+        stars: (!isUsdt && !isMonk(buyer)) ? Number(buyer.stars || 0) - price : buyer.stars,
+        usdt: (isUsdt && !isMonk(buyer)) ? Number((Number(buyer.usdt || 0) - price).toFixed(2)) : buyer.usdt,
+        gifts: [...(buyer.gifts || []), transferredGift]
+      });
+      sendMsg(seller.username, `🛒 Купил ваш NFT «${gift.name}» #${gift.serial} на Маркете за ${price} ${isUsdt ? "USDT" : "⭐"}!`);
+      showModal(`<h3>Покупка успешна!</h3><p><b>${gift.icon} ${gift.name} #${gift.serial}</b> добавлен в профиль.</p><button class="btn" onclick="hideModal()">Отлично</button>`);
+      app.lastRenderSig = ""; paintApp(false);
+    }
+
+    function openGiftDetailModal(ownerHandle, giftUid) {
+      const owner = app.users.find(x => x.username === cleanHandle(ownerHandle));
+      if (!owner) return;
+      const g = (owner.gifts || []).find(x => x.uid === giftUid);
+      if (!g) return;
+      const bg = getGiftBgSpec(g);
+      const isMine = app.me && owner.username === app.me.username;
+      const canUpgrade = isMine && g.upgrades < g.maxUpgrades;
+      const cardStyle = bg ? `background:${bg.bg};border:2px solid ${bg.border};color:${bg.text};` : `background:var(--bg-surface);border:1px solid var(--border);color:var(--text);`;
+
+      const otherUsers = app.users.filter(u => app.me && u.username !== app.me.username && !isDeletedAccount(u));
+      const transferCtrl = isMine ? `
+        <div style="background:var(--bg-surface);border:1px solid var(--border);border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:7px;">
+          <div style="font-size:12px;font-weight:700;color:var(--muted);">🎁 Передать подарок другому игроку</div>
+          <div style="display:flex;gap:6px;">
+            ${otherUsers.length ? `<select id="giftTransferSel" style="flex:1;background:var(--bg-card);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:7px;font-size:13px;" onchange="document.getElementById('giftTransferInp').value=this.value">
+              <option value="">Выбрать...</option>
+              ${otherUsers.map(u => `<option value="${u.username}">@${escapeHtml(u.username)} (${escapeHtml(u.name)})</option>`).join("")}
+            </select>` : ""}
+            <input id="giftTransferInp" type="text" placeholder="@username" style="flex:1;background:var(--bg-card);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:7px 10px;font-size:13px;" />
+            <button type="button" class="btn btn-sm" onclick="transferGiftToUser('${g.uid}', document.getElementById('giftTransferInp').value)">Передать</button>
+          </div>
+        </div>
+      ` : "";
+
+      const marketCtrl = isMine ? (g.forSale
+        ? `<button class="btn btn-danger" onclick="unlistGiftFromMarket('${g.uid}')">Снять с Маркета (${g.salePrice} ${g.saleCurrency === "USDT" ? "USDT" : "⭐"})</button>`
+        : `<div style="display:flex;gap:6px;width:100%;">
+             <input id="mktPriceInp" type="number" min="1" value="250" style="flex:1;background:var(--bg-surface);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:7px 10px;font-size:13px;" />
+             <select id="mktCurrSel" style="background:var(--bg-surface);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:7px;">
+               <option value="STARS">⭐</option><option value="USDT">USDT</option>
+             </select>
+             <button class="btn btn-prem" onclick="listGiftOnMarket('${g.uid}', document.getElementById('mktPriceInp').value, document.getElementById('mktCurrSel').value)">На Маркет</button>
+           </div>`
+      ) : "";
+
+      showModal(`
+        <div style="${cardStyle}padding:18px;border-radius:14px;text-align:center;">
+          <div style="font-size:12px;font-weight:800;opacity:.85;">#${g.serial || 1}</div>
+          <div style="font-size:44px;margin:6px 0;">${g.icon}</div>
+          <div style="font-size:18px;font-weight:800;">${escapeHtml(g.name)}</div>
+          <div style="font-size:12px;margin-top:4px;opacity:.88;">От: @${escapeHtml(g.from || "monk")}${bg ? ` · ${bg.name}` : ""}</div>
+        </div>
+        ${transferCtrl}
+        ${marketCtrl}
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button class="btn btn-dark" onclick="hideModal()">Закрыть</button>
+          ${canUpgrade ? `<button class="btn btn-gold" onclick="hideModal(); applyUpgrade('${g.uid}');">Улучшить (⭐ ${g.upgradeCost})</button>` : ""}
+        </div>
+      `);
+    }
+        function exchangeUsdt(count) {
+      if (!app.me) return;
+      syncFromStorage();
+      const amt = Math.max(1, Math.floor(Number(count) || 1));
+      const need = amt * RATE_STARS_PER_USDT;
+      const buyer = app.users.find(x => x.username === app.me.username);
+      if (!buyer || buyer.stars < need) { showModal(`<h3>Недостаточно звёзд</h3><p style="color:var(--muted)">Нужно ⭐ ${need}.</p><button class="btn" onclick="hideModal()">Закрыть</button>`); return; }
+      saveUser({ ...buyer, stars: buyer.stars - need, usdt: Number((Number(buyer.usdt || 0) + amt).toFixed(2)) });
+      showModal(`<h3>Карта пополнена</h3><p>Зачислено <b>${amt} USDT</b> за <b>⭐ ${need}</b>.</p><button class="btn" onclick="hideModal()">Ок</button>`);
+      app.lastRenderSig = ""; paintApp(false);
+    }
+
+    function sendUsdtCardTransfer(toHandle, amount) {
+      if (!app.me) return;
+      syncFromStorage();
+      const target = cleanHandle(toHandle);
+      const qty = Number(Number(amount).toFixed(2));
+      const sender = app.users.find(u => u.username === app.me.username);
+      const receiver = app.users.find(u => u.username === target);
+      if (!sender || !receiver || receiver.username === sender.username || isDeletedAccount(receiver)) { showModal(`<h3>Ошибка</h3><p style="color:var(--muted)">Укажите корректный @юзернейм.</p><button class="btn" onclick="hideModal()">Ок</button>`); return; }
+      if (!qty || qty <= 0 || Number(sender.usdt || 0) < qty) { showModal(`<h3>Недостаточно USDT</h3><button class="btn" onclick="hideModal()">Ок</button>`); return; }
+      saveUser({ ...sender, usdt: Number((Number(sender.usdt || 0) - qty).toFixed(2)) });
+      saveUser({ ...receiver, usdt: Number((Number(receiver.usdt || 0) + qty).toFixed(2)) });
+      sendMsg(receiver.username, `💳 Перевод по карте SmartMes USDT: +${qty} USDT`);
+      showModal(`<h3>Перевод выполнен</h3><p>Отправлено <b>${qty} USDT</b> пользователю <b>@${receiver.username}</b>.</p><button class="btn" onclick="hideModal()">Ок</button>`);
+      app.lastRenderSig = ""; paintApp(false);
+    }
+
+    function openOtherProfile(handle) {
+      const target = app.users.find(x => x.username === cleanHandle(handle));
+      if (!target) return;
+      if (isDeletedAccount(target)) {
+        showModal(`<h3>пользователь удалён</h3><p style="color:var(--muted)">@${escapeHtml(target.username)} · аккаунт удалён.</p><div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn btn-dark" onclick="hideModal()">Закрыть</button><button class="btn btn-danger" onclick="hideModal(); hideChatForMe('${target.username}');">Убрать чат</button></div>`);
+        return;
+      }
+      const giftsHtml = (target.gifts || []).length
+        ? `<div class="nft-grid-3">${(target.gifts || []).map(g => {
+            const bg = getGiftBgSpec(g);
+            const st = bg ? `background:${bg.bg};border:1px solid ${bg.border};color:${bg.text};` : `background:var(--bg-surface);border:1px solid var(--border);color:var(--text);`;
+            return `<div class="nft-tile" style="${st}" onclick="openGiftDetailModal('${target.username}', '${g.uid}')"><span class="nft-serial-tag">#${g.serial || 1}</span><div class="nft-tile-icon">${g.icon}</div><div class="nft-tile-title">${escapeHtml(g.name)}</div></div>`;
+          }).join("")}</div>`
+        : `<div style="color:var(--muted);font-size:13px;">Подарков пока нет</div>`;
+      showModal(`
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div class="avatar">${target.avatarUrl ? `<img src="${target.avatarUrl}" alt="" />` : target.name[0].toUpperCase()}</div>
+          <div><div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;"><h3>${escapeHtml(target.name)}</h3>${starBadge(target)}${accountBadge(target)}</div><div style="color:var(--muted);font-size:13px;">@${escapeHtml(target.username)}</div></div>
+        </div>
+        ${badgeAlertHtml(target)}
+        <div style="font-size:13px;color:var(--gold);">⭐ ${target.stars} · ${Number(target.usdt || 0)} USDT</div>
+        ${giftsHtml}
+        <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn btn-dark" onclick="hideModal()">Закрыть</button><button class="btn" onclick="hideModal(); unhideChatForMe('${target.username}'); app.tab='chats'; app.subView='thread'; app.peer='${target.username}'; app.lastRenderSig=''; paintApp(true);">Написать</button></div>
+      `);
+    }
+        function renderChatRowsHtml(me, peers) {
+      const meH = cleanHandle(me.username);
+      const hiddenSet = new Set((app.hiddenChats[meH] || []).map(cleanHandle));
+      const visiblePeers = peers.filter(u => !hiddenSet.has(cleanHandle(u.username)));
+      if (!visiblePeers.length) return `<div style="padding:20px;color:var(--muted);font-size:14px;">Подходящих аккаунтов не найдено.</div>`;
+      return visiblePeers.map(u => {
+        const deleted = isDeletedAccount(u), on = onlineNow(u), typ = !deleted && typingTo(u.username, me.username), muted = isPeerMuted(me, u.username);
+        const isSysPin = cleanHandle(u.username) === SYS_BOT_HANDLE;
+        const last = [...app.messages].reverse().find(m => (m.from === u.username && m.to === me.username) || (m.from === me.username && m.to === u.username));
+        const sub = deleted ? `<span style="color:#ff8a80;">пользователь удалён</span>` : (typ ? `<span style="color:var(--accent);">печатает...</span>` : (last ? escapeHtml(last.text || (last.mediaUrl ? "📷 Фото" : "")) : `@${escapeHtml(u.username)}`));
+        return `
+          <div class="chat-row ${isSysPin ? "pinned-sys" : ""}" onclick="app.peer='${u.username}'; app.subView='thread'; app.replyToId=null; app.editingMsgId=null; app.lastRenderSig=''; paintScreen(true);">
+            <div class="avatar" style="${deleted ? "background:#3a4756;" : (isSysPin ? "background:linear-gradient(135deg,#00c6ff,#0072ff);" : "")}">${deleted ? "✕" : (u.avatarUrl ? `<img src="${u.avatarUrl}" alt="" />` : (u.name || u.username)[0].toUpperCase())}${on ? `<span class="online-dot"></span>` : ""}</div>
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span style="display:inline-flex;align-items:center;min-width:0;overflow:hidden;">${isSysPin ? `<span style="margin-right:4px;font-size:12px;">📌</span>` : ""}<b style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${deleted ? "color:#ff8a80;" : ""}">${deleted ? "пользователь удалён" : escapeHtml(u.name)}</b>${starBadge(u)}${accountBadge(u)}${muted ? `<span style="margin-left:5px;font-size:11px;">🔕</span>` : ""}</span>
+                <span style="font-size:11px;flex-shrink:0;color:${deleted ? "#ff8a80" : (on ? "var(--online)" : "var(--muted)")};">${deleted ? "удалён" : (on ? "в сети" : "не в сети")}</span>
+              </div>
+              <div style="font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${sub}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderChatsTab(me, animateEnter = false) {
+      const enterCls = animateEnter ? " anim-enter" : "";
+      if (app.subView === "thread" && app.peer) {
+        const peer = app.users.find(u => u.username === cleanHandle(app.peer)) || app.users.find(u => u.username !== me.username);
+        if (!peer) { app.subView = null; return renderChatsTab(me, animateEnter); }
+        const deleted = isDeletedAccount(peer);
+        const list = app.messages.filter(m => (m.from === me.username && m.to === peer.username) || (m.from === peer.username && m.to === me.username));
+        const typ = !deleted && typingTo(peer.username, me.username);
+        const stText = deleted ? "пользователь удалён" : (typ ? "печатает..." : (onlineNow(peer) ? "в сети" : "не в сети"));
+        const muted = isPeerMuted(me, peer.username);
+        const quickList = getUserPrefs(me).quickReactions;
+        const chatKey = getChatKey(me.username, peer.username);
+        const pinnedId = app.pinnedByChat[chatKey];
+        const pinnedMsg = pinnedId ? list.find(m => String(m.id) === String(pinnedId)) : null;
+        const replySource = app.replyToId ? app.messages.find(m => String(m.id) === String(app.replyToId)) : null;
+        const editSource = app.editingMsgId ? app.messages.find(m => String(m.id) === String(app.editingMsgId)) : null;
+
+        return `
+          <div class="chat-screen${enterCls}">
+            <div class="top-bar">
+              <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                <button type="button" class="icon-btn" onclick="app.subView=null; app.replyToId=null; app.editingMsgId=null; app.lastRenderSig=''; paintScreen(true);">←</button>
+                <div style="cursor:pointer;min-width:0;" onclick="openOtherProfile('${peer.username}')">
+                  <div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;"><span style="font-weight:700;font-size:15px;">${deleted ? "пользователь удалён" : escapeHtml(peer.name)}</span>${starBadge(peer)}${accountBadge(peer)}<span style="color:var(--muted);font-size:12px;margin-left:4px;">@${escapeHtml(peer.username)}</span></div>
+                  <div style="font-size:12px;color:${deleted ? "#ff8a80" : (typ ? "var(--accent)" : (onlineNow(peer) ? "var(--online)" : "var(--muted)"))};">${stText}</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button type="button" class="icon-btn ${muted ? "muted-on" : ""}" id="toggleMutePeerBtn">${muted ? "🔕" : "🔔"}</button>
+                <button type="button" class="btn btn-dark" style="padding:7px 11px;font-size:12px;" onclick="openOtherProfile('${peer.username}')">Профиль</button>
+              </div>
+            </div>
+            ${pinnedMsg ? `<div class="pinned-bar" onclick="scrollToMessage('${pinnedMsg.id}')"><div style="min-width:0;flex:1;"><div style="font-size:11px;font-weight:700;color:var(--accent);">📌 Закреплено · @${escapeHtml(pinnedMsg.from)}</div><div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(pinnedMsg.text || "📷 Фото")}</div></div><button type="button" class="msg-mini-btn" onclick="event.stopPropagation(); togglePinMessage('${peer.username}', '${pinnedMsg.id}');">Открепить</button></div>` : ""}
+            ${badgeAlertHtml(peer) ? `<div style="padding:8px 14px 0;">${badgeAlertHtml(peer)}</div>` : ""}
+            ${deleted ? `<div class="deleted-banner"><span>🚫 <b>пользователь удалён</b></span><button type="button" class="btn btn-danger btn-sm" onclick="hideChatForMe('${peer.username}')">Убрать чат</button></div>` : ""}
+            <div id="msgScroll" class="msgs-scroll">
+              ${list.map(m => {
+                const mine = m.from === me.username;
+                const t = new Date(m.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                const quoted = m.replyToId ? app.messages.find(x => String(x.id) === String(m.replyToId)) : null;
+                const isPinned = String(pinnedId || "") === String(m.id);
+                const reactEntries = Object.entries(m.reactions || {}).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+                const isNew = !app.renderedMsgIds.has(String(m.id));
+                app.renderedMsgIds.add(String(m.id));
+                return `
+                  <div class="msg-wrap ${mine ? "mine" : "theirs"}${isNew ? " new-msg" : ""}" data-msg-id="${escapeHtml(m.id)}">
+                    <div class="bubble ${mine ? "out" : "in"}">
+                      ${m.forwardedFrom ? `<div class="fwd-tag">↪ Переслано от @${escapeHtml(m.forwardedFrom)}</div>` : ""}
+                      ${quoted ? `<div class="quote-box" onclick="scrollToMessage('${quoted.id}')"><div class="quote-author">@${escapeHtml(quoted.from)}</div><div class="quote-snippet">${escapeHtml(quoted.text || "📷 Фото")}</div></div>` : ""}
+                      ${m.mediaUrl ? `<img src="${m.mediaUrl}" class="chat-media-img" alt="Фото" onclick="showModal('<img src=\\'${m.mediaUrl}\\' style=\\'width:100%;border-radius:12px;\\' /><button class=\\'btn\\' onclick=\\'hideModal()\\'>Закрыть</button>')" />` : ""}
+                      ${m.text ? `<div>${escapeHtml(m.text)}</div>` : ""}
+                      <div style="font-size:11px;opacity:.68;text-align:right;margin-top:3px;">${m.edited ? `изменено · ` : ""}${t}</div>
+                    </div>
+                    ${reactEntries.length ? `<div class="reactions-bar">${reactEntries.map(([em, usersArr]) => `<button type="button" class="react-pill ${usersArr.includes(cleanHandle(me.username)) ? "active" : ""}" onclick="toggleMessageReaction('${m.id}', '${em.replace(/'/g, "\\'")}')">${escapeHtml(em)} <span>${usersArr.length}</span></button>`).join("")}</div>` : ""}
+                    <div class="msg-actions-row">
+                      ${quickList.slice(0, 4).map(em => `<button type="button" class="quick-react-mini" onclick="toggleMessageReaction('${m.id}', '${em.replace(/'/g, "\\'")}')">${escapeHtml(em)}</button>`).join("")}
+                      <button type="button" class="msg-mini-btn" onclick="startReplyMessage('${m.id}')">Ответить</button>
+                      <button type="button" class="msg-mini-btn" onclick="openForwardModal('${m.id}')">Переслать</button>
+                      ${mine ? `<button type="button" class="msg-mini-btn" onclick="startEditMessage('${m.id}')">Изменить</button>` : ""}
+                      <button type="button" class="msg-mini-btn ${isPinned ? "pinned-on" : ""}" onclick="togglePinMessage('${peer.username}', '${m.id}')">${isPinned ? "📌 Закреплено" : "📌 Закрепить"}</button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+            ${editSource ? `<div class="banner-strip"><div><b style="color:var(--accent);">✏️ Редактирование:</b><span>${escapeHtml(editSource.text)}</span></div><button type="button" class="msg-mini-btn" onclick="cancelComposerMode()">✕</button></div>` : (replySource ? `<div class="banner-strip"><div><b style="color:var(--accent);">↩ Ответ @${escapeHtml(replySource.from)}:</b><span>${escapeHtml(replySource.text || "📷 Фото")}</span></div><button type="button" class="msg-mini-btn" onclick="cancelComposerMode()">✕</button></div>` : "")}
+            <div class="emoji-strip">${EMOJIS.map(e => `<button type="button" class="emoji-chip" data-em="${e}">${e}</button>`).join("")}</div>
+            ${deleted ? `<div class="composer-bar" style="justify-content:space-between;"><span style="font-size:13px;color:var(--muted);">Аккаунт удалён</span><button type="button" class="btn btn-danger btn-sm" onclick="hideChatForMe('${peer.username}')">Убрать чат</button></div>` : `
+              <form id="msgForm" class="composer-bar">
+                <button type="button" class="attach-btn" id="attachMediaBtn" title="Отправить фото">📎</button>
+                <input id="msgBox" type="text" placeholder="${editSource ? "Новый текст..." : `Сообщение для @${escapeHtml(peer.username)}...`}" autocomplete="off" style="flex:1;background:var(--bg-card);border:1px solid var(--border);color:var(--text);border-radius:11px;padding:10px 12px;font-size:14px;" />
+                <button type="submit" class="btn">${editSource ? "Сохранить" : "Отправить"}</button>
+              </form>
+            `}
+          </div>
+        `;
+      }
+      const q = cleanHandle(app.search);
+      const peers = app.users
+        .filter(u => u.username !== me.username && (!q || u.username.includes(q) || (u.name || "").toLowerCase().includes(q)))
+        .sort((a, b) => {
+          const aSys = cleanHandle(a.username) === SYS_BOT_HANDLE ? -1 : 0;
+          const bSys = cleanHandle(b.username) === SYS_BOT_HANDLE ? -1 : 0;
+          return aSys - bSys;
+        });
+      return `<div class="${enterCls}"><div class="top-bar"><b style="font-size:18px;">SmartMes</b><span style="font-size:12px;color:var(--gold);">⭐ ${me.stars} · ${Number(me.usdt || 0)} USDT</span></div><div style="padding:10px 14px;border-bottom:1px solid var(--border);background:var(--bg-surface);"><input id="searchChatsInp" type="text" value="${escapeHtml(app.search)}" placeholder="Введите @юзернейм или имя..." autocomplete="off" style="width:100%;background:var(--bg-card);border:1px solid var(--border);color:var(--text);border-radius:11px;padding:9px 12px;font-size:14px;" /></div><div id="chatListRows">${renderChatRowsHtml(me, peers)}</div></div>`;
+    }
+        function renderContactsTab(me, animateEnter = false) {
+      const enterCls = animateEnter ? " anim-enter" : "";
+      const list = app.users.filter(u => u.username !== me.username);
+      return `<div class="${enterCls}"><div class="top-bar"><b style="font-size:18px;">Контакты SmartMes</b></div><div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px;">${list.map(u => {
+        const deleted = isDeletedAccount(u);
+        return `<div class="card" style="flex-direction:row;align-items:center;justify-content:space-between;"><div style="display:flex;align-items:center;gap:12px;cursor:pointer;min-width:0;" onclick="openOtherProfile('${u.username}')"><div class="avatar" style="${deleted ? "background:#3a4756;" : ""}">${deleted ? "✕" : (u.avatarUrl ? `<img src="${u.avatarUrl}" alt="" />` : (u.name || u.username)[0].toUpperCase())}</div><div style="min-width:0;"><div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;"><b>${deleted ? "пользователь удалён" : escapeHtml(u.name)}</b>${starBadge(u)}${accountBadge(u)}</div><div style="font-size:12px;color:var(--muted);">@${escapeHtml(u.username)}</div></div></div>${deleted ? `<button class="btn btn-danger btn-sm" onclick="hideChatForMe('${u.username}')">Убрать чат</button>` : `<button class="btn" onclick="unhideChatForMe('${u.username}'); app.tab='chats'; app.peer='${u.username}'; app.subView='thread'; app.lastRenderSig=''; paintApp(true);">Чат</button>`}</div>`;
+      }).join("")}</div></div>`;
+    }
+
+    function renderSettingsTab(me, animateEnter = false) {
+      const enterCls = animateEnter ? " anim-enter" : "";
+      if (app.subView === "clicker") return `<div class="${enterCls}"><div class="top-bar"><div style="display:flex;align-items:center;gap:10px;"><button class="icon-btn" onclick="app.subView=null; app.lastRenderSig=''; paintScreen(true);">←</button><b>Звёзды SmartMes</b></div></div><div class="settings-wrap"><div class="card" style="align-items:center;text-align:center;"><h3>Кликер звёзд</h3><p style="color:var(--muted);font-size:13px;">Баланс: <b style="color:var(--gold);">⭐ ${me.stars}</b></p><button type="button" id="tapStarBtn" class="star-tap">⭐ +5</button></div></div></div>`;
+
+      if (app.subView === "gifts") {
+        const currentTarget = cleanHandle(app.giftRecipient || me.username);
+        const opts = app.users.filter(u => !isDeletedAccount(u)).map(u => `<option value="${u.username}" ${u.username === currentTarget ? "selected" : ""}>${u.username === me.username ? `Себе (@${u.username})` : `${escapeHtml(u.name)} (@${escapeHtml(u.username)})`}</option>`).join("");
+        return `<div class="${enterCls}"><div class="top-bar"><div style="display:flex;align-items:center;gap:10px;"><button class="icon-btn" onclick="app.subView=null; app.lastRenderSig=''; paintScreen(true);">←</button><b>Отправить подарок</b></div></div><div class="settings-wrap"><div class="field"><label>Получатель</label><select id="giftToSel" onchange="document.getElementById('giftToCustom').value=this.value">${opts}</select></div><div class="field"><label>Или @юзернейм</label><input id="giftToCustom" type="text" value="${escapeHtml(currentTarget)}" /></div><div class="grid-2">${app.nfts.map(g => `<div class="card"><div style="font-size:32px;">${g.icon}</div><b>${escapeHtml(g.name)}</b><div style="font-size:13px;color:var(--gold);">Цена: ⭐ ${g.price}</div><button type="button" class="btn btn-gold" onclick="purchaseGift('${g.id}', document.getElementById('giftToCustom').value || document.getElementById('giftToSel').value)">Купить за ⭐ ${g.price}</button></div>`).join("")}</div></div></div>`;
+      }
+
+      if (app.subView === "auctions") {
+        const list = app.auctions || [];
+        return `
+          <div class="${enterCls}">
+            <div class="top-bar">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <button class="icon-btn" onclick="app.subView=null; app.lastRenderSig=''; paintScreen(true);">←</button>
+                <b>🔨 Аукционы @SmartMes</b>
+              </div>
+              <span style="font-size:12px;color:var(--gold);">⭐ ${me.stars} · ${Number(me.usdt || 0)} USDT</span>
+            </div>
+            <div class="settings-wrap">
+              ${list.length ? list.map(auc => {
+                const isActive = auc.status === "active";
+                const bg = auc.bgId ? GIFT_UPGRADE_BACKGROUNDS.find(x => x.id === auc.bgId) : null;
+                const curLabel = auc.currency === "USDT" ? "USDT" : "⭐";
+                const minNext = auc.bidsCount > 0 ? Number(auc.currentBid) + 1 : Number(auc.currentBid);
+                return `
+                  <div class="auction-card" style="${bg ? `background:${bg.bg};border:1px solid ${bg.border};color:${bg.text};` : ""}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                      <span class="auction-live-pill">${isActive ? "● ИДЁТ АУКЦИОН" : "✓ ЗАВЕРШЁН"}</span>
+                      <span class="nft-serial-tag" style="position:static;">#${auc.serial || 1}</span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px;">
+                      <div style="font-size:36px;">${auc.icon}</div>
+                      <div>
+                        <div style="font-size:17px;font-weight:800;">${escapeHtml(auc.title)}</div>
+                        <div style="font-size:12px;opacity:.85;">Ведущий: @SmartMes · Ставок: ${auc.bidsCount || 0}</div>
+                      </div>
+                    </div>
+                    <div style="font-size:14px;font-weight:700;">Текущая ставка: <span>${auc.currentBid} ${curLabel}</span>${auc.highestBidder ? ` · Лидер: @${escapeHtml(auc.highestBidder)}` : ""}</div>
+                    ${isActive ? `
+                      <div style="display:flex;gap:8px;">
+                        <input id="bidInp_${auc.id}" type="number" min="${minNext}" value="${minNext}" style="flex:1;background:rgba(10,18,28,0.85);border:1px solid rgba(255,255,255,0.2);color:#fff;border-radius:10px;padding:8px 10px;" />
+                        <button type="button" class="btn btn-gold btn-sm" onclick="placeAuctionBid('${auc.id}', document.getElementById('bidInp_${auc.id}').value)">Поставить</button>
+                      </div>
+                      ${isMonk(me) ? `<button type="button" class="btn btn-dark btn-sm" onclick="finishAuctionByAdmin('${auc.id}')">Завершить и выдать победителю</button>` : ""}
+                    ` : `<div style="font-size:12px;opacity:.85;">Победитель: ${auc.highestBidder ? `@${escapeHtml(auc.highestBidder)} (${auc.currentBid} ${curLabel})` : "ставок не было"}</div>`}
+                  </div>
+                `;
+              }).join("") : `<div class="card" style="text-align:center;color:var(--muted);">Активных аукционов пока нет. Запустите их в панели администратора!</div>`}
+            </div>
+          </div>
+        `;
+      }
+
+      if (app.subView === "smartment") {
+        const uLots = app.smartmentLots.filter(x => x.type === "username");
+        const nLots = app.smartmentLots.filter(x => x.type === "nft");
+        const showList = app.smartmentTab === "usernames" ? uLots : nLots;
+        return `
+          <div class="${enterCls}">
+            <div class="top-bar">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <button class="icon-btn" onclick="app.subView=null; app.lastRenderSig=''; paintScreen(true);">←</button>
+                <b>💎 SmartMent</b>
+              </div>
+              <span style="font-size:12px;color:#6ef7cb;font-weight:700;">${Number(me.usdt || 0)} USDT</span>
+            </div>
+            <div class="settings-wrap">
+              <div class="sm-hero">
+                <span class="sm-tag">TON / USDT AUCTION</span>
+                <h2 style="margin-top:8px;font-size:20px;">SmartMent</h2>
+                <p style="font-size:13px;color:#b8d4e8;margin-top:4px;">Официальная площадка коллекционных @юзернеймов для профиля SmartMes и эксклюзивных редких NFT за USDT.</p>
+              </div>
+              <div class="seg-switch" style="max-width:100%;">
+                <button type="button" class="seg-btn ${app.smartmentTab === "usernames" ? "active" : ""}" onclick="app.smartmentTab='usernames'; app.lastRenderSig=''; paintScreen(false);">@ Юзернеймы (${uLots.length})</button>
+                <button type="button" class="seg-btn ${app.smartmentTab === "nfts" ? "active" : ""}" onclick="app.smartmentTab='nfts'; app.lastRenderSig=''; paintScreen(false);">💎 Редкие NFT (${nLots.length})</button>
+              </div>
+              <div class="grid-2">
+                ${showList.map(item => {
+                  const sold = app.smartmentSoldIds.includes(item.id) || (item.type === "username" && app.users.some(u => u.username === cleanHandle(item.handle)));
+                  if (item.type === "username") {
+                    return `
+                      <div class="card" style="border-color:rgba(51,144,236,0.35);">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                          <span style="font-size:20px;font-weight:800;color:#7ec8ff;">${escapeHtml(item.title)}</span>
+                          <span class="rarity-pill">${escapeHtml(item.tag)}</span>
+                        </div>
+                        <div style="font-size:12px;color:var(--muted);">Коллекционный юзернейм для профиля SmartMes</div>
+                        ${sold
+                          ? `<button type="button" class="btn btn-dark btn-sm" disabled>Продано</button>`
+                          : `<button type="button" class="btn btn-usdt btn-sm" onclick="buySmartMentLot('${item.id}')">Купить за ${item.priceUsdt} USDT</button>`}
+                      </div>
+                    `;
+                  } else {
+                    const bg = GIFT_UPGRADE_BACKGROUNDS.find(x => x.id === item.bgId);
+                    const st = bg ? `background:${bg.bg};border:1px solid ${bg.border};color:${bg.text};` : "";
+                    return `
+                      <div class="card" style="${st}">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                          <span style="font-size:34px;">${item.icon}</span>
+                          <span class="nft-serial-tag" style="position:static;">#${item.serial}</span>
+                        </div>
+                        <b>${escapeHtml(item.name)}</b>
+                        <span class="rarity-pill">${escapeHtml(item.tag)}</span>
+                        ${sold
+                          ? `<button type="button" class="btn btn-dark btn-sm" disabled>Продано</button>`
+                          : `<button type="button" class="btn btn-usdt btn-sm" onclick="buySmartMentLot('${item.id}')">Купить за ${item.priceUsdt} USDT</button>`}
+                      </div>
+                    `;
+                  }
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (app.subView === "market") {
+        const allLots = getMarketListings();
+        const groups = [{ id: "ALL", label: "Все группы" }, ...BASE_NFTS.map(n => ({ id: n.id, label: `${n.icon} ${n.name}` }))];
+        const lots = app.marketGroupFilter === "ALL" ? allLots : allLots.filter(l => l.gift.nftId === app.marketGroupFilter);
+        return `
+          <div class="${enterCls}">
+            <div class="top-bar">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <button class="icon-btn" onclick="app.subView=null; app.lastRenderSig=''; paintScreen(true);">←</button>
+                <b>🏪 Маркет NFT</b>
+              </div>
+              <span style="font-size:12px;color:var(--gold);">⭐ ${me.stars} · ${Number(me.usdt || 0)} USDT</span>
+            </div>
+            <div class="settings-wrap">
+              <div class="filter-bar">
+                ${groups.map(gr => `<button type="button" class="filter-chip ${app.marketGroupFilter === gr.id ? "active" : ""}" onclick="app.marketGroupFilter='${gr.id}'; app.lastRenderSig=''; paintScreen(false);">${escapeHtml(gr.label)}</button>`).join("")}
+              </div>
+              ${lots.length ? `<div class="grid-2">${lots.map(lot => {
+                const g = lot.gift, bg = getGiftBgSpec(g), isOwn = lot.seller === me.username;
+                return `<div class="card" style="${bg ? `background:${bg.bg};border:1px solid ${bg.border};color:${bg.text};` : ""}"><div style="display:flex;justify-content:space-between;"><span style="font-size:32px;">${g.icon}</span><span class="nft-serial-tag" style="position:static;">#${g.serial || 1}</span></div><b>${escapeHtml(g.name)}</b><span class="rarity-pill">${bg ? escapeHtml(bg.name) : "Базовый"}</span><div style="font-size:12px;opacity:.85;">Продавец: @${escapeHtml(lot.seller)}</div>${isOwn ? `<button type="button" class="btn btn-danger btn-sm" onclick="unlistGiftFromMarket('${g.uid}')">Снять (${lot.price} ${lot.currency === "USDT" ? "USDT" : "⭐"})</button>` : `<button type="button" class="btn btn-gold btn-sm" onclick="buyMarketGift('${lot.seller}', '${g.uid}')">Купить за ${lot.price} ${lot.currency === "USDT" ? "USDT" : "⭐"}</button>`}</div>`;
+              }).join("")}</div>` : `<div class="card" style="text-align:center;color:var(--muted);">В этой группе лотов пока нет. Откройте свой профиль, выберите подарок и нажмите «На Маркет».</div>`}
+            </div>
+          </div>
+        `;
+      }
+            if (app.subView === "crypto") {
+        const cardNum = "4829  7710  " + String(Math.abs(me.username.split("").reduce((a, c) => a + c.charCodeAt(0), 1000)) % 9000 + 1000) + "  " + String(me.username.length * 1111).slice(0, 4);
+        return `
+          <div class="${enterCls}">
+            <div class="top-bar"><div style="display:flex;align-items:center;gap:10px;"><button class="icon-btn" onclick="app.subView=null; app.lastRenderSig=''; paintScreen(true);">←</button><b>Карта USDT SmartMes</b></div></div>
+            <div class="settings-wrap">
+              <div class="usdt-card-scene" onclick="this.classList.toggle('flipped')">
+                <div class="usdt-card-inner">
+                  <div class="usdt-card-face">
+                    <div style="display:flex;justify-content:space-between;"><span style="font-weight:800;font-size:15px;">₮ SMARTMES CARD</span><span style="font-size:12px;opacity:.85;">TRC-20 / TON</span></div>
+                    <div style="display:flex;align-items:center;justify-content:space-between;"><div class="usdt-chip"></div><div style="text-align:right;"><div style="font-size:11px;opacity:.75;">Баланс карты</div><div style="font-size:26px;font-weight:800;color:#72f5c8;">${Number(me.usdt || 0)} USDT</div></div></div>
+                    <div style="display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;"><div><div style="letter-spacing:.12em;font-weight:600;">${cardNum}</div><div style="opacity:.8;">@${escapeHtml(me.username.toUpperCase())}</div></div><span style="opacity:.75;">↻ Нажми</span></div>
+                  </div>
+                  <div class="usdt-card-face usdt-card-back">
+                    <div style="height:34px;background:rgba(0,0,0,.55);margin:0 -22px;padding:0 22px;display:flex;align-items:center;justify-content:flex-end;font-size:11px;">SMARTMES CRYPTO VAULT</div>
+                    <div style="font-size:13px;"><div>Держатель: <b>${escapeHtml(me.name)}</b></div><div>Звёзды: <b style="color:var(--gold);">⭐ ${me.stars}</b></div></div>
+                    <div style="font-size:11px;opacity:.75;text-align:right;">CVV: 884 · EXP 12/29</div>
+                  </div>
+                </div>
+              </div>
+              <div class="card"><h3>Обменять ⭐ на USDT</h3><p style="color:var(--muted);font-size:13px;">Курс: <b>500 ⭐ = 1 USDT</b> · У вас: <b style="color:var(--gold);">⭐ ${me.stars}</b></p><div class="field"><label>Сколько USDT</label><input id="usdtQty" type="number" min="1" value="1" /></div><button class="btn" onclick="exchangeUsdt(document.getElementById('usdtQty').value)">Пополнить карту</button></div>
+              <div class="card"><h3>Перевод с карты USDT</h3><div class="field"><label>Получатель (@юзернейм)</label><input id="usdtToUser" type="text" placeholder="@username" /></div><div class="field"><label>Сумма (USDT)</label><input id="usdtSendAmt" type="number" step="0.1" min="0.1" value="1" /></div><button class="btn btn-prem" onclick="sendUsdtCardTransfer(document.getElementById('usdtToUser').value, document.getElementById('usdtSendAmt').value)">Перевести USDT</button></div>
+            </div>
+          </div>
+        `;
+      }
+      if (app.subView === "prefs") {
+        const prefs = getUserPrefs(me), dndActive = prefs.dndUntil > Date.now(), dndLeftMin = dndActive ? Math.max(1, Math.ceil((prefs.dndUntil - Date.now()) / 60000)) : 0;
+        return `<div class="${enterCls}"><div class="top-bar"><div style="display:flex;align-items:center;gap:10px;"><button class="icon-btn" onclick="app.subView=null; app.lastRenderSig=''; paintScreen(true);">←</button><b>Звук и реакции</b></div></div><div class="settings-wrap"><div class="card"><h3>🔔 Уведомления</h3><label class="toggle-row"><span>Звук входящих</span><input type="checkbox" id="soundEnabledChk" ${prefs.soundEnabled ? "checked" : ""} /></label><div style="font-size:13px;color:var(--muted);">«Не беспокоить»: ${dndActive ? `<b>~${dndLeftMin} мин</b>` : `<b>выкл</b>`}</div><div style="display:flex;flex-wrap:wrap;gap:8px;"><button type="button" class="btn btn-dark btn-sm" id="dnd15Btn">15 мин</button><button type="button" class="btn btn-dark btn-sm" id="dnd60Btn">1 час</button><button type="button" class="btn btn-dark btn-sm" id="dnd480Btn">8 часов</button><button type="button" class="btn btn-dark btn-sm" id="dndOffBtn">Выкл</button></div></div><div class="card"><h3>⚡ Быстрые реакции</h3><div class="field"><input id="quickReactsInp" type="text" value="${escapeHtml(prefs.quickReactions.join(" "))}" /></div><div style="display:flex;gap:8px;"><button type="button" class="btn" id="saveQuickReactsBtn">Сохранить</button><button type="button" class="btn btn-dark" id="resetQuickReactsBtn">Сброс</button></div></div></div></div>`;
+      }
+      const activeAucCount = (app.auctions || []).filter(a => a.status === "active").length;
+      return `
+        <div class="${enterCls}">
+          <div class="top-bar"><b style="font-size:18px;">Настройки SmartMes</b><button class="btn btn-dark" style="padding:6px 10px;font-size:12px;" id="logoutAction">Выйти</button></div>
+          <div class="settings-wrap">
+            <div class="menu-group">
+              <button type="button" class="menu-row" id="openPremModalBtn"><span style="display:flex;align-items:center;gap:12px;"><span class="menu-icon" style="background:linear-gradient(135deg,#4f8ef7,#9b5cff);">★</span><span>SmartMes Premium</span></span><span>›</span></button>
+              <button type="button" class="menu-row" onclick="app.subView='clicker'; app.lastRenderSig=''; paintScreen(true);"><span style="display:flex;align-items:center;gap:12px;"><span class="menu-icon" style="background:#f5a623;">★</span><span>Звёзды SmartMes</span></span><span>${me.stars}</span></button>
+              <button type="button" class="menu-row" onclick="app.subView='auctions'; app.lastRenderSig=''; paintScreen(true);"><span style="display:flex;align-items:center;gap:12px;"><span class="menu-icon" style="background:linear-gradient(135deg,#f5b82e,#e65100);">🔨</span><span>Аукционы @SmartMes</span></span><span style="color:var(--gold);font-size:12px;font-weight:700;">${activeAucCount} ›</span></button>
+              <button type="button" class="menu-row" onclick="app.giftRecipient=app.giftRecipient||app.me.username; app.subView='gifts'; app.lastRenderSig=''; paintScreen(true);"><span style="display:flex;align-items:center;gap:12px;"><span class="menu-icon" style="background:#f27121;">🎁</span><span>Отправить подарок</span></span><span>›</span></button>
+              <button type="button" class="menu-row" onclick="app.subView='smartment'; app.lastRenderSig=''; paintScreen(true);"><span style="display:flex;align-items:center;gap:12px;"><span class="menu-icon" style="background:linear-gradient(135deg,#00c6ff,#0072ff);">💎</span><span>SmartMent (Юзернеймы и Редкие NFT)</span></span><span style="color:#6ef7cb;font-size:12px;font-weight:700;">USDT ›</span></button>
+              <button type="button" class="menu-row" onclick="app.subView='market'; app.lastRenderSig=''; paintScreen(true);"><span style="display:flex;align-items:center;gap:12px;"><span class="menu-icon" style="background:linear-gradient(135deg,#ff512f,#dd2476);">🏪</span><span>Маркет NFT</span></span><span>›</span></button>
+              <button type="button" class="menu-row" onclick="app.subView='crypto'; app.lastRenderSig=''; paintScreen(true);"><span style="display:flex;align-items:center;gap:12px;"><span class="menu-icon" style="background:#26a17b;">₮</span><span>Карта USDT</span></span><span>${Number(me.usdt || 0)}</span></button>
+              <button type="button" class="menu-row" onclick="app.subView='prefs'; app.lastRenderSig=''; paintScreen(true);"><span style="display:flex;align-items:center;gap:12px;"><span class="menu-icon" style="background:#5c6bc0;">🔔</span><span>Звук и реакции</span></span><span>›</span></button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+        function renderProfileTab(me, animateEnter = false) {
+      const enterCls = animateEnter ? " anim-enter" : "", postsList = app.profileSegment === "posts" ? (me.posts || []) : (me.archivedPosts || []);
+      const colorOpts = STAR_COLORS.map(c => `<option value="${c.id}" ${(me.starColor || "blue") === c.id ? "selected" : ""}>${c.name}</option>`).join("");
+      const gifts = me.gifts || [];
+      const ownedUnames = me.ownedUsernames || [me.username];
+      const unamesHtml = ownedUnames.length > 1 ? `
+        <div class="info-box">
+          <b>Мои юзернеймы SmartMent (${ownedUnames.length})</b>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            ${ownedUnames.map(un => `<button type="button" class="uname-badge-pill ${un === me.username ? "current" : ""}" onclick="switchActiveUsername('${un}')">@${escapeHtml(un)} ${un === me.username ? "✓" : ""}</button>`).join("")}
+          </div>
+        </div>
+      ` : "";
+      const giftsGridHtml = gifts.length ? `<div class="nft-grid-3">${gifts.map(g => {
+        const bg = getGiftBgSpec(g), boxStyle = bg ? `background:${bg.bg};border:1px solid ${bg.border};color:${bg.text};` : `background:var(--bg-surface);border:1px solid var(--border);color:var(--text);`;
+        return `<div class="nft-tile" style="${boxStyle}" onclick="openGiftDetailModal('${me.username}', '${g.uid}')"><span class="nft-serial-tag">#${g.serial || 1}</span><div class="nft-tile-icon">${g.icon}</div><div class="nft-tile-title">${escapeHtml(g.name)}</div><div class="nft-tile-sub">${g.forSale ? `На Маркете` : (g.upgrades < g.maxUpgrades ? `Улучшить (⭐ ${g.upgradeCost})` : (bg ? bg.name : "Макс."))}</div></div>`;
+      }).join("")}</div>` : `<div style="color:var(--muted);font-size:13px;">Подарков пока нет</div>`;
+
+      return `<div class="${enterCls}"><div class="top-bar"><button type="button" class="icon-btn" id="qrBtn">⊞</button><b>Профиль SmartMes</b><button type="button" class="icon-btn" onclick="app.tab='settings'; app.subView=null; app.lastRenderSig=''; paintApp(true);">⋮</button></div><div class="profile-wrap"><div class="profile-hero"><div class="avatar" style="width:88px;height:88px;font-size:32px;background:#f06292;">${me.avatarUrl ? `<img src="${me.avatarUrl}" alt="" />` : (me.name || me.username).slice(0, 2).toUpperCase()}</div><div style="display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:2px;margin-top:6px;"><h2>${escapeHtml(me.name)}</h2>${starBadge(me)}${accountBadge(me)}</div><div style="color:var(--online);font-size:13px;">@${escapeHtml(me.username)} · ⭐ ${me.stars} · ${Number(me.usdt || 0)} USDT</div></div>${badgeAlertHtml(me)}<div class="profile-actions"><button type="button" class="profile-tile" id="pickAvatarBtn">📷<span>Фото</span></button><button type="button" class="profile-tile" id="editProfileBtn">✏️<span>Изменить</span></button><button type="button" class="profile-tile" onclick="app.tab='settings'; app.subView=null; app.lastRenderSig=''; paintApp(true);">⚙️<span>Настройки</span></button></div>${unamesHtml}<div class="info-box"><b>Подарки NFT (${gifts.length})</b>${giftsGridHtml}</div><div class="seg-switch"><button type="button" class="seg-btn ${app.profileSegment === "posts" ? "active" : ""}" id="segPosts">Публикации</button><button type="button" class="seg-btn ${app.profileSegment === "archive" ? "active" : ""}" id="segArchive">Архив</button></div><button type="button" class="btn" id="addPostBtn">📷 Добавить фото</button><div class="grid-2" style="width:100%;max-width:540px;">${postsList.map(p => `<div class="card">${p.img ? `<img src="${p.img}" alt="" style="width:100%;border-radius:10px;max-height:220px;object-fit:cover;" />` : ""}</div>`).join("")}</div>${me.premium ? `<div class="info-box"><select id="myStarColorSel">${colorOpts}</select><button type="button" class="btn btn-prem" id="saveMyStarColorBtn">Сохранить цвет звезды</button></div>` : ""}</div></div>`;
+    }
+
+    function renderAdminTab(me, animateEnter = false) {
+      if (!isMonk(me)) return renderChatsTab(me, animateEnter);
+      const uOpts = app.users.map(u => `<option value="${u.username}">@${u.username} (${escapeHtml(u.name)})</option>`).join("");
+      const delOpts = app.users.filter(u => !isAdminHandle(u.username) && !isDeletedAccount(u)).map(u => `<option value="${u.username}">@${u.username}</option>`).join("");
+      const restoredOpts = app.users.filter(u => isDeletedAccount(u)).map(u => `<option value="${u.username}">@${u.username}</option>`).join("");
+      const nOpts = app.nfts.map(g => `<option value="${g.id}">${g.icon} ${escapeHtml(g.name)}</option>`).join("");
+      const cOpts = STAR_COLORS.map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      const bgOpts = [`<option value="">Без фона (базовый)</option>`, ...GIFT_UPGRADE_BACKGROUNDS.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`)].join("");
+      const smLotOpts = (app.smartmentLots || []).map(l => `<option value="${l.id}">${l.type === "username" ? `@${escapeHtml(l.handle)}` : `${escapeHtml(l.icon || "💎")} ${escapeHtml(l.name)} #${l.serial || 1}`} (${l.priceUsdt} USDT)</option>`).join("");
+      const activeAucCount = (app.auctions || []).filter(a => a.status === "active").length;
+      const totalStars = app.users.reduce((acc, u) => acc + Number(u.stars || 0), 0);
+      const totalUsdt = app.users.reduce((acc, u) => acc + Number(u.usdt || 0), 0);
+
+      return `
+        <div class="${animateEnter ? " anim-enter" : ""}">
+          <div class="top-bar">
+            <div style="display:flex;align-items:center;gap:8px;"><b>👑 Админ Центр</b><span class="admin-section-badge">@monk &amp; @SmartMes</span></div>
+            <button type="button" class="btn btn-gold btn-sm" onclick="app.tab='settings'; app.subView='auctions'; app.lastRenderSig=''; paintApp(true);">🔨 Аукционы (${activeAucCount})</button>
+          </div>
+          <div class="settings-wrap admin-panel-wrap">
+            <div class="admin-stats-grid">
+              <div class="admin-stat-box"><span class="admin-stat-num">${app.users.length}</span><span class="admin-stat-lbl">Аккаунтов в системе</span></div>
+              <div class="admin-stat-box"><span class="admin-stat-num">${(app.smartmentLots || []).length}</span><span class="admin-stat-lbl">Лотов в SmartMent</span></div>
+              <div class="admin-stat-box"><span class="admin-stat-num" style="color:var(--gold);">⭐ ${totalStars}</span><span class="admin-stat-lbl">Всего звёзд</span></div>
+              <div class="admin-stat-box"><span class="admin-stat-num" style="color:#6ef7cb;">${totalUsdt.toFixed(1)} USDT</span><span class="admin-stat-lbl">Всего USDT</span></div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;"><h3>🔨 Запуск аукциона (@SmartMes)</h3><span class="admin-section-badge">Всем придёт сообщение</span></div>
+              <div class="card-hint">При запуске @SmartMes автоматически отправит уведомление всем активным пользователям.</div>
+              <select id="aAucKind"><option value="nft">NFT Подарок</option><option value="username">Коллекционный @Юзернейм</option></select>
+              <div style="display:grid;grid-template-columns:72px 1fr;gap:8px;">
+                <input id="aAucIcon" type="text" value="🐸" placeholder="Иконка" />
+                <input id="aAucTitle" type="text" placeholder="Название лота (например, Plush Pepe или @boss)" />
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <input id="aAucSerial" type="number" min="1" value="777" placeholder="Номер #число" />
+                <input id="aAucMins" type="number" min="1" value="30" placeholder="Минут" />
+              </div>
+              <select id="aAucBg">${bgOpts}</select>
+              <div style="display:grid;grid-template-columns:1fr 110px;gap:8px;">
+                <input id="aAucStartBid" type="number" min="1" value="500" placeholder="Старт ставка" />
+                <select id="aAucCurr"><option value="STARS">⭐ Звёзды</option><option value="USDT">USDT</option></select>
+              </div>
+              <button class="btn btn-gold" id="aCreateAucBtn">🚀 Запустить аукцион и разослать от @SmartMes</button>
+            </div>
+
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;"><h3>🎁 Подарки с любым фоном и #числом</h3><span class="admin-section-badge">Custom NFT</span></div>
+              <select id="aNftU">${uOpts}</select>
+              <select id="aNftG">${nOpts}</select>
+              <select id="aNftBg">${bgOpts}</select>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <input id="aNftSerial" type="number" min="1" max="100000" placeholder="Номер # (авто, если пусто)" />
+                <input id="aNftQty" type="number" min="1" max="20" value="1" placeholder="Кол-во" />
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn" style="flex:1;" id="aGiveNft">Выдать подарок</button>
+                <button class="btn btn-danger btn-sm" id="aClearGiftsBtn">Очистить подарки</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div style="display:flex;justify-content:space-between;align-items:center;"><h3>💎 Управление SmartMent</h3><span class="admin-section-badge">NFT &amp; @Юзернеймы</span></div>
+              <select id="aSmType"><option value="username">Создать @Юзернейм за USDT</option><option value="nft">Создать редкий NFT за USDT</option></select>
+              <div style="display:grid;grid-template-columns:72px 1fr;gap:8px;">
+                <input id="aSmIcon" type="text" value="💎" placeholder="Иконка" />
+                <input id="aSmHandle" type="text" placeholder="Юзернейм (например, legend) или имя NFT" />
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <input id="aSmSerial" type="number" min="1" value="1" placeholder="Номер #" />
+                <input id="aSmPrice" type="number" step="0.5" min="1" value="25" placeholder="Цена USDT" />
+              </div>
+              <select id="aSmBg">${bgOpts}</select>
+              <button class="btn btn-usdt" id="aAddSmLotBtn">Добавить лот в SmartMent</button>
+              <div class="card-hint" style="margin-top:4px;">Удаление или сброс лота SmartMent:</div>
+              <select id="aSmManageSel">${smLotOpts || `<option value="">Лотов нет</option>`}</select>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-danger btn-sm" style="flex:1;" id="aDelSmLotBtn">Удалить лот</button>
+                <button class="btn btn-dark btn-sm" style="flex:1;" id="aResetSmSoldBtn">Сбросить продажи</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>💰 Баланс (⭐ и USDT)</h3>
+              <select id="aBalU">${uOpts}</select>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <input id="aStars" type="number" value="500" placeholder="Звёзды ⭐" />
+                <input id="aUsdt" type="number" step="0.1" value="10" placeholder="USDT" />
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-gold" style="flex:1;" id="aGiveBal">Начислить</button>
+                <button class="btn btn-dark" style="flex:1;" id="aSetBal">Задать точно</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>★ SmartMes Premium</h3>
+              <select id="aPremU">${uOpts}</select>
+              <select id="aPremC">${cOpts}</select>
+              <div style="display:flex;gap:8px;">
+                <button class="btn btn-prem" style="flex:1;" id="aGrantPrem">Выдать</button>
+                <button class="btn btn-dark" style="flex:1;" id="aRevokePrem">Снять</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>🏷️ Метка профиля</h3>
+              <select id="aBadgeU">${uOpts}</select>
+              <select id="aBadgeVal"><option value="">Нет</option><option value="official">OFFICIAL</option><option value="scam">SCAM</option><option value="fake">FAKE</option></select>
+              <button class="btn" id="aSaveBadge">Применить метку</button>
+            </div>
+
+            <div class="card">
+              <h3>🗑️ Удалить / Восстановить аккаунт</h3>
+              <select id="aDelU">${delOpts || `<option value="">Нет доступных аккаунтов</option>`}</select>
+              <button class="btn btn-danger" id="aDeleteAccBtn">Удалить аккаунт</button>
+              ${restoredOpts ? `<div class="card-hint" style="margin-top:4px;">Восстановить удалённый аккаунт:</div><select id="aRestoreU">${restoredOpts}</select><button class="btn btn-dark btn-sm" id="aRestoreAccBtn">Восстановить</button>` : ""}
+            </div>
+
+            <div class="card">
+              <h3>📢 Сообщение от @SmartMes / Админа</h3>
+              <select id="aMsgU"><option value="__ALL__">Всем активным пользователям</option>${uOpts}</select>
+              <input id="aMsgText" type="text" placeholder="Текст сообщения..." />
+              <button class="btn btn-prem" id="aSendBroadcastBtn">Отправить сообщение</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+        function bindChatEvents(me) {
+      const sInp = document.getElementById("searchChatsInp");
+      if (sInp) sInp.addEventListener("input", e => { app.search = e.target.value; const q = cleanHandle(app.search); const box = document.getElementById("chatListRows"); if (box) box.innerHTML = renderChatRowsHtml(me, app.users.filter(u => u.username !== me.username && (!q || u.username.includes(q) || (u.name || "").toLowerCase().includes(q)))); });
+      const muteBtn = document.getElementById("toggleMutePeerBtn");
+      if (muteBtn && app.peer) muteBtn.addEventListener("click", () => toggleMutePeer(app.peer));
+      const attachBtn = document.getElementById("attachMediaBtn");
+      if (attachBtn && app.peer) attachBtn.addEventListener("click", () => document.getElementById("chatMediaPicker").click());
+      const msgForm = document.getElementById("msgForm");
+      if (msgForm && app.peer) {
+        const box = document.getElementById("msgBox");
+        document.querySelectorAll(".emoji-chip").forEach(b => b.addEventListener("click", () => { box.value += b.dataset.em; box.focus(); sendTyping(app.peer, true); }));
+        box.addEventListener("input", () => { sendTyping(app.peer, true); clearTimeout(window.__tTm); window.__tTm = setTimeout(() => sendTyping(app.peer, false), 1500); });
+        msgForm.addEventListener("submit", e => {
+          e.preventDefault(); clearTimeout(window.__tTm); sendTyping(app.peer, false);
+          if (app.editingMsgId) saveEditedMessage(app.editingMsgId, box.value);
+          else { const rId = app.replyToId; app.replyToId = null; sendMsg(app.peer, box.value, { replyToId: rId }); }
+          if (box) { box.value = ""; box.focus(); }
+        });
+      }
+    }
+
+    function bindProfileAndSettingsEvents(me) {
+      document.getElementById("tapStarBtn")?.addEventListener("click", () => { syncFromStorage(); const cur = app.users.find(u => u.username === me.username) || me; saveUser({ ...cur, stars: Number(cur.stars || 0) + 5 }); app.lastRenderSig = ""; paintApp(false); });
+      document.getElementById("openPremModalBtn")?.addEventListener("click", () => showModal(`<h3>★ SmartMes Premium</h3><p>@SmartMesHelp</p><button class="btn" onclick="hideModal()">Ок</button>`));
+      document.getElementById("logoutAction")?.addEventListener("click", () => { app.me = null; app.lastRenderSig = ""; localStorage.removeItem(ACTIVE_USER_KEY); document.getElementById("appShell").classList.add("hidden"); document.getElementById("authScreen").classList.remove("hidden"); });
+      document.getElementById("pickAvatarBtn")?.addEventListener("click", () => document.getElementById("avatarFilePicker").click());
+      document.getElementById("addPostBtn")?.addEventListener("click", () => document.getElementById("postFilePicker").click());
+      document.getElementById("segPosts")?.addEventListener("click", () => { app.profileSegment = "posts"; app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("segArchive")?.addEventListener("click", () => { app.profileSegment = "archive"; app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("saveMyStarColorBtn")?.addEventListener("click", () => { syncFromStorage(); const cur = app.users.find(u => u.username === me.username) || me; saveUser({ ...cur, starColor: document.getElementById("myStarColorSel").value }); app.lastRenderSig = ""; paintApp(false); });
+      document.getElementById("editProfileBtn")?.addEventListener("click", () => {
+        showModal(`<h3>Профиль</h3><div class="field"><label>Имя</label><input id="edName" value="${escapeHtml(me.name)}" /></div><button class="btn" id="edSave">Сохранить</button>`);
+        document.getElementById("edSave")?.addEventListener("click", () => { syncFromStorage(); const cur = app.users.find(u => u.username === me.username) || me; saveUser({ ...cur, name: document.getElementById("edName").value.trim() || cur.username }); hideModal(); app.lastRenderSig = ""; paintApp(false); });
+      });
+      document.getElementById("soundEnabledChk")?.addEventListener("change", e => { syncFromStorage(); const cur = app.users.find(u => u.username === me.username) || me; saveUser({ ...cur, prefs: { ...getUserPrefs(cur), soundEnabled: e.target.checked } }); });
+      ["15", "60", "480", "0"].forEach(m => document.getElementById(`dnd${m}Btn`)?.addEventListener("click", () => { syncFromStorage(); const cur = app.users.find(u => u.username === me.username) || me; saveUser({ ...cur, prefs: { ...getUserPrefs(cur), dndUntil: Number(m) > 0 ? Date.now() + Number(m) * 60000 : 0 } }); app.lastRenderSig = ""; paintScreen(false); }));
+      document.getElementById("saveQuickReactsBtn")?.addEventListener("click", () => { const tokens = (document.getElementById("quickReactsInp").value || "").trim().split(/[\s,]+/).filter(Boolean).slice(0, 8); syncFromStorage(); const cur = app.users.find(u => u.username === me.username) || me; saveUser({ ...cur, prefs: { ...getUserPrefs(cur), quickReactions: tokens.length ? tokens : [...DEFAULT_QUICK_REACTIONS] } }); app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("resetQuickReactsBtn")?.addEventListener("click", () => { syncFromStorage(); const cur = app.users.find(u => u.username === me.username) || me; saveUser({ ...cur, prefs: { ...getUserPrefs(cur), quickReactions: [...DEFAULT_QUICK_REACTIONS] } }); app.lastRenderSig = ""; paintScreen(false); });
+    }
+
+    function bindAdminEvents(me) {
+      if (!isMonk(me) || app.tab !== "admin") return;
+
+      document.getElementById("aCreateAucBtn")?.addEventListener("click", () => {
+        createAuctionByAdmin({
+          kind: document.getElementById("aAucKind")?.value || "nft",
+          icon: document.getElementById("aAucIcon")?.value || "🐸",
+          title: document.getElementById("aAucTitle")?.value || "",
+          serial: Number(document.getElementById("aAucSerial")?.value) || 1,
+          durationMin: Number(document.getElementById("aAucMins")?.value) || 30,
+          bgId: document.getElementById("aAucBg")?.value || "",
+          startBid: Number(document.getElementById("aAucStartBid")?.value) || 100,
+          currency: document.getElementById("aAucCurr")?.value || "STARS"
+        });
+        showModal(`<h3>🔨 Аукцион запущен!</h3><p>Уведомление от <b>@SmartMes</b> отправлено всем активным пользователям.</p><button class="btn btn-gold" onclick="hideModal()">Отлично</button>`);
+        app.lastRenderSig = ""; paintScreen(false);
+      });
+
+      document.getElementById("aDeleteAccBtn")?.addEventListener("click", () => { deleteAccountByAdmin(document.getElementById("aDelU")?.value); app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("aRestoreAccBtn")?.addEventListener("click", () => { restoreAccountByAdmin(document.getElementById("aRestoreU")?.value); app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("aSaveBadge")?.addEventListener("click", () => { syncFromStorage(); const t = app.users.find(x => x.username === cleanHandle(document.getElementById("aBadgeU").value)); if (t) saveUser({ ...t, badge: cleanBadge(document.getElementById("aBadgeVal").value) }); app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("aGrantPrem")?.addEventListener("click", () => { syncFromStorage(); const t = app.users.find(x => x.username === document.getElementById("aPremU").value); if (t) saveUser({ ...t, premium: true, starColor: document.getElementById("aPremC").value }); app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("aRevokePrem")?.addEventListener("click", () => { syncFromStorage(); const t = app.users.find(x => x.username === document.getElementById("aPremU").value); if (t) saveUser({ ...t, premium: false }); app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("aGiveBal")?.addEventListener("click", () => { syncFromStorage(); const t = app.users.find(x => x.username === document.getElementById("aBalU").value); if (t) saveUser({ ...t, stars: Number(t.stars || 0) + Number(document.getElementById("aStars").value || 0), usdt: Number((Number(t.usdt || 0) + Number(document.getElementById("aUsdt").value || 0)).toFixed(2)) }); app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("aSetBal")?.addEventListener("click", () => { syncFromStorage(); const t = app.users.find(x => x.username === document.getElementById("aBalU").value); if (t) saveUser({ ...t, stars: Math.max(0, Number(document.getElementById("aStars").value || 0)), usdt: Math.max(0, Number(Number(document.getElementById("aUsdt").value || 0).toFixed(2))) }); app.lastRenderSig = ""; paintScreen(false); });
+
+      document.getElementById("aGiveNft")?.addEventListener("click", () => {
+        if (app.grantBusy) return; app.grantBusy = true;
+        try {
+          syncFromStorage();
+          const t = app.users.find(x => x.username === document.getElementById("aNftU").value);
+          const g = app.nfts.find(x => x.id === document.getElementById("aNftG").value);
+          const bgId = document.getElementById("aNftBg")?.value || "";
+          const rawSerial = (document.getElementById("aNftSerial")?.value || "").trim();
+          const customSerial = rawSerial ? Number.parseInt(rawSerial, 10) : null;
+          const qty = Math.min(20, Math.max(1, Number.parseInt(document.getElementById("aNftQty").value, 10) || 1));
+          if (!t || !g) return;
+          const created = [];
+          for (let i = 0; i < qty; i++) {
+            const ov = {};
+            if (bgId) ov.bgId = bgId;
+            if (customSerial && customSerial >= GIFT_SERIAL_MIN && customSerial <= GIFT_SERIAL_MAX) ov.serial = customSerial + i;
+            const gift = buildGiftObject(g, "monk", ov);
+            if (gift) created.push(gift);
+          }
+          saveUser({ ...t, gifts: [...(t.gifts || []), ...created] });
+          app.lastRenderSig = ""; paintScreen(false);
+        } finally { app.grantBusy = false; }
+      });
+
+      document.getElementById("aClearGiftsBtn")?.addEventListener("click", () => {
+        syncFromStorage();
+        const t = app.users.find(x => x.username === document.getElementById("aNftU").value);
+        if (t) { saveUser({ ...t, gifts: [] }); app.lastRenderSig = ""; paintScreen(false); }
+      });
+
+      document.getElementById("aAddSmLotBtn")?.addEventListener("click", () => {
+        syncFromStorage();
+        const type = document.getElementById("aSmType").value;
+        const icon = (document.getElementById("aSmIcon")?.value || "💎").trim() || "💎";
+        const rawVal = (document.getElementById("aSmHandle").value || "").trim();
+        const serialNum = Math.max(1, Number.parseInt(document.getElementById("aSmSerial")?.value, 10) || 1);
+        const priceUsdt = Math.max(1, Number(document.getElementById("aSmPrice").value) || 10);
+        const bgId = document.getElementById("aSmBg")?.value || "";
+        if (!rawVal) return;
+        const s = readStore();
+        s.smartmentLots = Array.isArray(s.smartmentLots) ? s.smartmentLots : [...SMARTMENT_DEFAULT_LOTS];
+        if (type === "username") {
+          const h = cleanHandle(rawVal);
+          if (!h) return;
+          s.smartmentLots.unshift({ id: "sm_custom_" + Date.now(), type: "username", handle: h, title: "@" + h, priceUsdt, tag: "Админ-лот" });
+        } else {
+          const spec = BASE_NFTS[0];
+          const chosenBg = bgId ? GIFT_UPGRADE_BACKGROUNDS.find(x => x.id === bgId) : rollUpgradeBackground();
+          s.smartmentLots.unshift({ id: "sm_custom_" + Date.now(), type: "nft", nftId: spec.id, name: rawVal, icon, bgId: chosenBg ? chosenBg.id : "", serial: serialNum, priceUsdt, tag: chosenBg ? chosenBg.name : "Эксклюзив" });
+        }
+        writeStore(s);
+        syncFromStorage();
+        showModal(`<h3>Добавлено в SmartMent</h3><p>Лот успешно размещён за <b>${priceUsdt} USDT</b>.</p><button class="btn btn-usdt" onclick="hideModal()">Ок</button>`);
+        app.lastRenderSig = ""; paintScreen(false);
+      });
+
+      document.getElementById("aDelSmLotBtn")?.addEventListener("click", () => {
+        const lotId = document.getElementById("aSmManageSel")?.value;
+        if (!lotId) return;
+        const s = readStore();
+        s.smartmentLots = (s.smartmentLots || []).filter(x => x.id !== lotId);
+        s.smartmentSoldIds = (s.smartmentSoldIds || []).filter(id => id !== lotId);
+        writeStore(s);
+        syncFromStorage();
+        app.lastRenderSig = ""; paintScreen(false);
+      });
+
+      document.getElementById("aResetSmSoldBtn")?.addEventListener("click", () => {
+        const s = readStore(); s.smartmentSoldIds = []; writeStore(s); syncFromStorage(); app.lastRenderSig = ""; paintScreen(false);
+      });
+
+      document.getElementById("aSendBroadcastBtn")?.addEventListener("click", () => {
+        const target = document.getElementById("aMsgU").value;
+        const txt = (document.getElementById("aMsgText").value || "").trim();
+        if (!txt) return;
+        if (target === "__ALL__") {
+          app.users.filter(u => !isDeletedAccount(u) && u.username !== SYS_BOT_HANDLE).forEach(u => {
+            unhideChatForMe(u.username);
+            sendMsgAsSender(SYS_BOT_HANDLE, u.username, `📢 ${txt}`);
+          });
+        } else {
+          unhideChatForMe(target);
+          sendMsgAsSender(SYS_BOT_HANDLE, target, `👑 ${txt}`);
+        }
+        syncFromStorage();
+        document.getElementById("aMsgText").value = "";
+        showModal(`<h3>Отправлено от @SmartMes</h3><p>Сообщение доставлено.</p><button class="btn" onclick="hideModal()">Ок</button>`);
+        app.lastRenderSig = ""; paintScreen(false);
+      });
+    }
+    function bindChatEvents(me) {
+      const sInp = document.getElementById("searchChatsInp");
+      if (sInp) sInp.addEventListener("input", e => { app.search = e.target.value; const q = cleanHandle(app.search); const box = document.getElementById("chatListRows"); if (box) box.innerHTML = renderChatRowsHtml(me, app.users.filter(u => u.username !== me.username && (!q || u.username.includes(q) || (u.name || "").toLowerCase().includes(q)))); });
+      const muteBtn = document.getElementById("toggleMutePeerBtn");
+      if (muteBtn && app.peer) muteBtn.addEventListener("click", () => toggleMutePeer(app.peer));
+      const attachBtn = document.getElementById("attachMediaBtn");
+      if (attachBtn && app.peer) attachBtn.addEventListener("click", () => document.getElementById("chatMediaPicker").click());
+      const msgForm = document.getElementById("msgForm");
+      if (msgForm && app.peer) {
+        const box = document.getElementById("msgBox");
+        document.querySelectorAll(".emoji-chip").forEach(b => b.addEventListener("click", () => { box.value += b.dataset.em; box.focus(); sendTyping(app.peer, true); }));
+        box.addEventListener("input", () => { sendTyping(app.peer, true); clearTimeout(window.__tTm); window.__tTm = setTimeout(() => sendTyping(app.peer, false), 1500); });
+        msgForm.addEventListener("submit", e => {
+          e.preventDefault(); clearTimeout(window.__tTm); sendTyping(app.peer, false);
+          if (app.editingMsgId) saveEditedMessage(app.editingMsgId, box.value);
+          else { const rId = app.replyToId; app.replyToId = null; sendMsg(app.peer, box.value, { replyToId: rId }); }
+          if (box) { box.value = ""; box.focus(); }
+        });
+      }
+    }
+
+    function bindProfileAndSettingsEvents(me) {
+      document.getElementById("tapStarBtn")?.addEventListener("click", () => { syncFromStorage(); const cur = app.users.find(u => u.username === me.username) || me; saveUser({ ...cur, stars: Number(cur.stars || 0) + 5 }); app.lastRenderSig = ""; paintApp(false); });
+      document.getElementById("openPremModalBtn")?.addEventListener("click", () => showModal(`<h3>★ SmartMes Premium</h3><p>@SmartMesHelp</p><button class="btn" onclick="hideModal()">Ок</button>`));
+      document.getElementById("logoutAction")?.addEventListener("click", () => { app.me = null; app.lastRenderSig = ""; localStorage.removeItem(ACTIVE_USER_KEY); document.getElementById("appShell").classList.add("hidden"); document.getElementById("authScreen").classList.remove("hidden"); });
+      document.getElementById("pickAvatarBtn")?.addEventListener("click", () => document.getElementById("avatarFilePicker").click());
+      document.getElementById("addPostBtn")?.addEventListener("click", () => document.getElementById("postFilePicker").click());
+      document.getElementById("segPosts")?.addEventListener("click", () => { app.profileSegment = "posts"; app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("segArchive")?.addEventListener("click", () => { app.profileSegment = "archive"; app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("saveMyStarColorBtn")?.addEventListener("click", () => { syncFromStorage(); const cur = app.users.find(u => u.username === me.username) || me; saveUser({ ...cur, starColor: document.getElementById("myStarColorSel").value }); app.lastRenderSig = ""; paintApp(false); });
+      document.getElementById("editProfileBtn")?.addEventListener("click", () => {
+        showModal(`<h3>Профиль</h3><div class="field"><label>Имя</label><input id="edName" value="${escapeHtml(me.name)}" /></div><button class="btn" id="edSave">Сохранить</button>`);
+        document.getElementById("edSave")?.addEventListener("click", () => { syncFromStorage(); const cur = app.users.find(u => u.username === me.username) || me; saveUser({ ...cur, name: document.getElementById("edName").value.trim() || cur.username }); hideModal(); app.lastRenderSig = ""; paintApp(false); });
+      });
+      document.getElementById("soundEnabledChk")?.addEventListener("change", e => { syncFromStorage(); const cur = app.users.find(u => u.username === me.username) || me; saveUser({ ...cur, prefs: { ...getUserPrefs(cur), soundEnabled: e.target.checked } }); });
+      ["15", "60", "480", "0"].forEach(m => document.getElementById(`dnd${m}Btn`)?.addEventListener("click", () => { syncFromStorage(); const cur = app.users.find(u => u.username === me.username) || me; saveUser({ ...cur, prefs: { ...getUserPrefs(cur), dndUntil: Number(m) > 0 ? Date.now() + Number(m) * 60000 : 0 } }); app.lastRenderSig = ""; paintScreen(false); }));
+      document.getElementById("saveQuickReactsBtn")?.addEventListener("click", () => { const tokens = (document.getElementById("quickReactsInp").value || "").trim().split(/[\s,]+/).filter(Boolean).slice(0, 8); syncFromStorage(); const cur = app.users.find(u => u.username === me.username) || me; saveUser({ ...cur, prefs: { ...getUserPrefs(cur), quickReactions: tokens.length ? tokens : [...DEFAULT_QUICK_REACTIONS] } }); app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("resetQuickReactsBtn")?.addEventListener("click", () => { syncFromStorage(); const cur = app.users.find(u => u.username === me.username) || me; saveUser({ ...cur, prefs: { ...getUserPrefs(cur), quickReactions: [...DEFAULT_QUICK_REACTIONS] } }); app.lastRenderSig = ""; paintScreen(false); });
+    }
+
+    function bindAdminEvents(me) {
+      if (!isMonk(me) || app.tab !== "admin") return;
+
+      document.getElementById("aCreateAucBtn")?.addEventListener("click", () => {
+        createAuctionByAdmin({
+          kind: document.getElementById("aAucKind")?.value || "nft",
+          icon: document.getElementById("aAucIcon")?.value || "🐸",
+          title: document.getElementById("aAucTitle")?.value || "",
+          serial: Number(document.getElementById("aAucSerial")?.value) || 1,
+          durationMin: Number(document.getElementById("aAucMins")?.value) || 30,
+          bgId: document.getElementById("aAucBg")?.value || "",
+          startBid: Number(document.getElementById("aAucStartBid")?.value) || 100,
+          currency: document.getElementById("aAucCurr")?.value || "STARS"
+        });
+        showModal(`<h3>🔨 Аукцион запущен!</h3><p>Уведомление от <b>@SmartMes</b> отправлено всем активным пользователям.</p><button class="btn btn-gold" onclick="hideModal()">Отлично</button>`);
+        app.lastRenderSig = ""; paintScreen(false);
+      });
+
+      document.getElementById("aDeleteAccBtn")?.addEventListener("click", () => { deleteAccountByAdmin(document.getElementById("aDelU")?.value); app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("aRestoreAccBtn")?.addEventListener("click", () => { restoreAccountByAdmin(document.getElementById("aRestoreU")?.value); app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("aSaveBadge")?.addEventListener("click", () => { syncFromStorage(); const t = app.users.find(x => x.username === cleanHandle(document.getElementById("aBadgeU").value)); if (t) saveUser({ ...t, badge: cleanBadge(document.getElementById("aBadgeVal").value) }); app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("aGrantPrem")?.addEventListener("click", () => { syncFromStorage(); const t = app.users.find(x => x.username === document.getElementById("aPremU").value); if (t) saveUser({ ...t, premium: true, starColor: document.getElementById("aPremC").value }); app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("aRevokePrem")?.addEventListener("click", () => { syncFromStorage(); const t = app.users.find(x => x.username === document.getElementById("aPremU").value); if (t) saveUser({ ...t, premium: false }); app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("aGiveBal")?.addEventListener("click", () => { syncFromStorage(); const t = app.users.find(x => x.username === document.getElementById("aBalU").value); if (t) saveUser({ ...t, stars: Number(t.stars || 0) + Number(document.getElementById("aStars").value || 0), usdt: Number((Number(t.usdt || 0) + Number(document.getElementById("aUsdt").value || 0)).toFixed(2)) }); app.lastRenderSig = ""; paintScreen(false); });
+      document.getElementById("aSetBal")?.addEventListener("click", () => { syncFromStorage(); const t = app.users.find(x => x.username === document.getElementById("aBalU").value); if (t) saveUser({ ...t, stars: Math.max(0, Number(document.getElementById("aStars").value || 0)), usdt: Math.max(0, Number(Number(document.getElementById("aUsdt").value || 0).toFixed(2))) }); app.lastRenderSig = ""; paintScreen(false); });
+
+      document.getElementById("aGiveNft")?.addEventListener("click", () => {
+        if (app.grantBusy) return; app.grantBusy = true;
+        try {
+          syncFromStorage();
+          const t = app.users.find(x => x.username === document.getElementById("aNftU").value);
+          const g = app.nfts.find(x => x.id === document.getElementById("aNftG").value);
+          const bgId = document.getElementById("aNftBg")?.value || "";
+          const rawSerial = (document.getElementById("aNftSerial")?.value || "").trim();
+          const customSerial = rawSerial ? Number.parseInt(rawSerial, 10) : null;
+          const qty = Math.min(20, Math.max(1, Number.parseInt(document.getElementById("aNftQty").value, 10) || 1));
+          if (!t || !g) return;
+          const created = [];
+          for (let i = 0; i < qty; i++) {
+            const ov = {};
+            if (bgId) ov.bgId = bgId;
+            if (customSerial && customSerial >= GIFT_SERIAL_MIN && customSerial <= GIFT_SERIAL_MAX) ov.serial = customSerial + i;
+            const gift = buildGiftObject(g, "monk", ov);
+            if (gift) created.push(gift);
+          }
+          saveUser({ ...t, gifts: [...(t.gifts || []), ...created] });
+          app.lastRenderSig = ""; paintScreen(false);
+        } finally { app.grantBusy = false; }
+      });
+
+      document.getElementById("aClearGiftsBtn")?.addEventListener("click", () => {
+        syncFromStorage();
+        const t = app.users.find(x => x.username === document.getElementById("aNftU").value);
+        if (t) { saveUser({ ...t, gifts: [] }); app.lastRenderSig = ""; paintScreen(false); }
+      });
+            document.getElementById("aAddSmLotBtn")?.addEventListener("click", () => {
+        syncFromStorage();
+        const type = document.getElementById("aSmType").value;
+        const icon = (document.getElementById("aSmIcon")?.value || "💎").trim() || "💎";
+        const rawVal = (document.getElementById("aSmHandle").value || "").trim();
+        const serialNum = Math.max(1, Number.parseInt(document.getElementById("aSmSerial")?.value, 10) || 1);
+        const priceUsdt = Math.max(1, Number(document.getElementById("aSmPrice").value) || 10);
+        const bgId = document.getElementById("aSmBg")?.value || "";
+        if (!rawVal) return;
+        const s = readStore();
+        s.smartmentLots = Array.isArray(s.smartmentLots) ? s.smartmentLots : [...SMARTMENT_DEFAULT_LOTS];
+        if (type === "username") {
+          const h = cleanHandle(rawVal);
+          if (!h) return;
+          s.smartmentLots.unshift({ id: "sm_custom_" + Date.now(), type: "username", handle: h, title: "@" + h, priceUsdt, tag: "Админ-лот" });
+        } else {
+          const spec = BASE_NFTS[0];
+          const chosenBg = bgId ? GIFT_UPGRADE_BACKGROUNDS.find(x => x.id === bgId) : rollUpgradeBackground();
+          s.smartmentLots.unshift({ id: "sm_custom_" + Date.now(), type: "nft", nftId: spec.id, name: rawVal, icon, bgId: chosenBg ? chosenBg.id : "", serial: serialNum, priceUsdt, tag: chosenBg ? chosenBg.name : "Эксклюзив" });
+        }
+        writeStore(s);
+        syncFromStorage();
+        showModal(`<h3>Добавлено в SmartMent</h3><p>Лот успешно размещён за <b>${priceUsdt} USDT</b>.</p><button class="btn btn-usdt" onclick="hideModal()">Ок</button>`);
+        app.lastRenderSig = ""; paintScreen(false);
+      });
+
+      document.getElementById("aDelSmLotBtn")?.addEventListener("click", () => {
+        const lotId = document.getElementById("aSmManageSel")?.value;
+        if (!lotId) return;
+        const s = readStore();
+        s.smartmentLots = (s.smartmentLots || []).filter(x => x.id !== lotId);
+        s.smartmentSoldIds = (s.smartmentSoldIds || []).filter(id => id !== lotId);
+        writeStore(s);
+        syncFromStorage();
+        app.lastRenderSig = ""; paintScreen(false);
+      });
+
+      document.getElementById("aResetSmSoldBtn")?.addEventListener("click", () => {
+        const s = readStore(); s.smartmentSoldIds = []; writeStore(s); syncFromStorage(); app.lastRenderSig = ""; paintScreen(false);
+      });
+
+      document.getElementById("aSendBroadcastBtn")?.addEventListener("click", () => {
+        const target = document.getElementById("aMsgU").value;
+        const txt = (document.getElementById("aMsgText").value || "").trim();
+        if (!txt) return;
+        if (target === "__ALL__") {
+          app.users.filter(u => !isDeletedAccount(u) && u.username !== SYS_BOT_HANDLE).forEach(u => {
+            unhideChatForMe(u.username);
+            sendMsgAsSender(SYS_BOT_HANDLE, u.username, `📢 ${txt}`);
+          });
+        } else {
+          unhideChatForMe(target);
+          sendMsgAsSender(SYS_BOT_HANDLE, target, `👑 ${txt}`);
+        }
+        syncFromStorage();
+        document.getElementById("aMsgText").value = "";
+        showModal(`<h3>Отправлено от @SmartMes</h3><p>Сообщение доставлено.</p><button class="btn" onclick="hideModal()">Ок</button>`);
+        app.lastRenderSig = ""; paintScreen(false);
+      });
+    }
+
+    function computeRenderSignature(me) {
+      return [app.tab, app.subView || "", app.peer || "", app.profileSegment, app.marketGroupFilter, app.smartmentTab, app.replyToId || "", app.editingMsgId || "", me.username, me.name, me.stars, me.usdt, me.premium ? 1 : 0, JSON.stringify(me.gifts || []), JSON.stringify(me.ownedUsernames || []), JSON.stringify(app.auctions || []), app.messages.length].join("##");
+    }
+
+    function paintScreen(animateEnter = false) {
+      if (!app.me) return;
+      const me = app.users.find(u => u.username === app.me.username) || app.me;
+      const sig = computeRenderSignature(me);
+      if (!animateEnter && sig === app.lastRenderSig) return;
+      app.lastRenderSig = sig;
+      const host = document.getElementById("screenHost");
+      if (app.tab === "chats") host.innerHTML = renderChatsTab(me, animateEnter);
+      else if (app.tab === "contacts") host.innerHTML = renderContactsTab(me, animateEnter);
+      else if (app.tab === "settings") host.innerHTML = renderSettingsTab(me, animateEnter);
+      else if (app.tab === "profile") host.innerHTML = renderProfileTab(me, animateEnter);
+      else if (app.tab === "admin") host.innerHTML = renderAdminTab(me, animateEnter);
+      bindChatEvents(me); bindProfileAndSettingsEvents(me); bindAdminEvents(me);
+      const msgEl = document.getElementById("msgScroll");
+      if (msgEl) msgEl.scrollTop = msgEl.scrollHeight;
+    }
+
+    function paintApp(animateEnter = false) {
+      if (!app.me) return;
+      const me = app.users.find(u => u.username === app.me.username) || app.me;
+      document.getElementById("adminDockBtn").classList.toggle("hidden", !isMonk(me));
+      document.querySelectorAll(".dock-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === app.tab));
+      paintScreen(animateEnter);
+    }
+
+    document.querySelectorAll(".dock-btn").forEach(btn => btn.addEventListener("click", () => {
+      if (btn.dataset.tab === "admin" && !isMonk(app.me)) return;
+      app.tab = btn.dataset.tab; app.subView = null; app.replyToId = null; app.editingMsgId = null; app.lastRenderSig = ""; paintApp(true);
+    }));
+
+    document.getElementById("avatarFilePicker").addEventListener("change", e => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f || !app.me) return;
+      const rd = new FileReader();
+      rd.onload = async () => { const small = await compressImageDataUrl(String(rd.result), 320, 0.72); syncFromStorage(); const cur = app.users.find(u => u.username === app.me.username); if (cur) { saveUser({ ...cur, avatarUrl: small }); app.lastRenderSig = ""; paintApp(false); } };
+      rd.readAsDataURL(f);
+    });
+
+    document.getElementById("postFilePicker").addEventListener("change", e => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f || !app.me) return;
+      const rd = new FileReader();
+      rd.onload = async () => { const small = await compressImageDataUrl(String(rd.result), 640, 0.7); syncFromStorage(); const cur = app.users.find(u => u.username === app.me.username); if (cur) { saveUser({ ...cur, posts: [{ img: small, ts: Date.now() }, ...(cur.posts || [])] }); app.lastRenderSig = ""; paintApp(false); } };
+      rd.readAsDataURL(f);
+    });
+
+    document.getElementById("chatMediaPicker").addEventListener("change", e => {
+      const f = e.target.files?.[0]; e.target.value = "";
+      if (!f || !app.me || !app.peer) return;
+      const rd = new FileReader();
+      rd.onload = async () => {
+        const compressed = await compressImageDataUrl(String(rd.result), 540, 0.68);
+        const box = document.getElementById("msgBox");
+        const caption = (box?.value || "").trim();
+        if (box) box.value = "";
+        const rId = app.replyToId; app.replyToId = null;
+        sendMsg(app.peer, caption, { mediaUrl: compressed, replyToId: rId });
+      };
+      rd.readAsDataURL(f);
+    });
+
+    document.getElementById("tabLogin").addEventListener("click", () => { app.authMode = "login"; document.getElementById("tabLogin").classList.add("active"); document.getElementById("tabRegister").classList.remove("active"); document.getElementById("regNameGroup").classList.add("hidden"); document.getElementById("authGoBtn").textContent = "Войти"; });
+    document.getElementById("tabRegister").addEventListener("click", () => { app.authMode = "register"; document.getElementById("tabRegister").classList.add("active"); document.getElementById("tabLogin").classList.remove("active"); document.getElementById("regNameGroup").classList.remove("hidden"); document.getElementById("authGoBtn").textContent = "Зарегистрироваться"; });
+
+    document.getElementById("authForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const err = document.getElementById("authErr"); err.textContent = "";
+      syncFromStorage(); await syncCloudNow();
+      const uHandle = cleanHandle(document.getElementById("authUser").value), pw = document.getElementById("authPass").value, nm = (document.getElementById("regName").value || "").trim() || uHandle;
+      if (uHandle.length < 2 || pw.length < 4) { err.textContent = "Проверьте логин и пароль."; return; }
+      const hash = btoa(unescape(encodeURIComponent(pw)));
+      const found = app.users.find(x => x.username === uHandle);
+      if (app.authMode === "register") {
+        if (found) { err.textContent = "Юзернейм занят."; return; }
+        const nu = { username: uHandle, name: nm, pass: hash, stars: 250, usdt: 0, premium: isAdminHandle(uHandle), starColor: "blue", badge: isAdminHandle(uHandle) ? "official" : "", deleted: false, phoneOrBio: "SmartMes", avatarUrl: "", posts: [], archivedPosts: [], gifts: [], ownedUsernames: [uHandle], prefs: { soundEnabled: true, dndUntil: 0, mutedPeers: [], quickReactions: [...DEFAULT_QUICK_REACTIONS] }, lastSeen: Date.now() };
+        saveUser(nu); enterRoom(nu);
+      } else {
+        if (!found || isDeletedAccount(found) || (found.pass && found.pass !== hash)) { err.textContent = "Неверный логин или пароль."; return; }
+        enterRoom(found);
+      }
+    });
+
+    function enterRoom(user) {
+      app.me = { ...user }; app.initializedIncoming = false; app.knownIncomingIds.clear(); app.renderedMsgIds.clear(); app.lastRenderSig = "";
+      localStorage.setItem(ACTIVE_USER_KEY, user.username);
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      if (!app.peer) {
+        const sysBot = app.users.find(x => x.username === SYS_BOT_HANDLE && !isDeletedAccount(x));
+        const other = sysBot || app.users.find(x => x.username !== user.username && !isDeletedAccount(x));
+        if (other) app.peer = other.username;
+      }
+      syncFromStorage(); paintApp(true); syncCloudNow();
+    }
+
+    (function initSmartMes() {
+      syncFromStorage(); syncCloudNow();
+      const saved = localStorage.getItem(ACTIVE_USER_KEY);
+      if (saved) { const u = app.users.find(x => x.username === cleanHandle(saved)); if (u && !isDeletedAccount(u)) enterRoom(u); }
+      setInterval(() => {
+        if (!app.me) return;
+        syncFromStorage();
+        const cur = app.users.find(x => x.username === app.me.username);
+        if (cur && !isDeletedAccount(cur)) saveUser({ ...cur, lastSeen: Date.now() }, null, { skipCloud: true });
+        syncCloudNow();
+      }, 2500);
+    })();
+  </script>
+</body>
+</html>
